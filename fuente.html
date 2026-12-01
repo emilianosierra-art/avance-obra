@@ -2407,7 +2407,7 @@ async function rpGenerarPDF(args){ const {data,user,local,el,et,num,cfg,coms,fir
   // pie de página
   const tot=pages.length; pages.forEach((pg,i)=>{ const yy=M-14; pg.drawLine({start:{x:M,y:yy+10},end:{x:A4[0]-M,y:yy+10},thickness:0.5,color:LI});
     txt(pg,codLoc+" · "+ab+"-E"+etN,M,yy,{size:7,c:GR});
-    const mid=(cfg.obra||"Chalet Baguales")+" · Generado por Avance de Obra · "+rpAhora(); txt(pg,mid,A4[0]/2-fR.widthOfTextAtSize(rpTx(mid),7)/2,yy,{size:7,c:GR});
+    const mid=(cfg.obra||"Chalet")+" · Generado por Avance de Obra · "+rpAhora(); txt(pg,mid,A4[0]/2-fR.widthOfTextAtSize(rpTx(mid),7)/2,yy,{size:7,c:GR});
     const h="Hoja "+(i+1)+" de "+tot; txt(pg,h,A4[0]-M-fR.widthOfTextAtSize(h,7),yy,{size:7,c:GR}); });
   pdf.setTitle(num+" · "+archivo); pdf.setAuthor(nomFirm);
   if(firmasSolas&&!adelantar&&totFilas>4) return rpGenerarPDF(Object.assign({},args,{adelantar:Math.min(10,totFilas-2)}));
@@ -2415,7 +2415,8 @@ async function rpGenerarPDF(args){ const {data,user,local,el,et,num,cfg,coms,fir
 }
 function rpCfg(){ let c=null; try{ c=JSON.parse(store.get("rp_cfg")||"null"); }catch(e){}
   // firma del jefe de obra: viene de la configuración de la obra (no está en el código); el admin la puede cambiar
-  const r=Object.assign({obra:"Chalet Baguales",plan:"OyS - Procedimiento CHA, INT - Inspecciones por Local",registro:"",asignado:"Contratista general",jefe:""},window.__rpCfgObra||{},c||{});   // el nombre del jefe de obra viene de la configuración de la obra
+  const r=Object.assign({obra:"Chalet",plan:"OyS - Procedimiento CHA, INT - Inspecciones por Local",registro:"",asignado:"Contratista general",jefe:""},window.__rpCfgObra||{},c||{});   // el nombre del jefe de obra viene de la configuración de la obra
+  r.obra=String(r.obra||"").replace(/\s*baguales\b/ig,"").trim()||"Chalet";   // la obra se llama solo "Chalet" (sin "Baguales"), aunque esté guardado así
   if(!r.jefeFirma) r.jefeFirma=window.__jefeFirma||null; return r; }
 /* genera los informes elegidos, los anota en el registro y los descarga (uno por archivo o todos juntos) */
 async function rpGenerarVarios({items,et,data,user,cfg,coms,juntar,nombreJunto,firmaAhora}){
@@ -2805,7 +2806,7 @@ async function iaPDF({data,R,titulo,fg,user}){
     txt(pct+"%",M+200+wb+6,y-10,{b:true,size:9,c:hex(colorPct(pct))}); if(extra) txt(extra,M+200+wb+40,y-10,{size:8,c:GR}); y-=15; };
   nueva();
   if(logo) pg.drawImage(logo,{x:M,y:y-32,width:logo.width*32/logo.height,height:32});
-  txt("Informe de avance",M+175,y-14,{b:true,size:16,c:AZ}); txt("Chalet Baguales · "+titulo,M+175,y-29,{size:9.5,c:GR});
+  txt("Informe de avance",M+175,y-14,{b:true,size:16,c:AZ}); txt(rpCfg().obra+" · "+titulo,M+175,y-29,{size:9.5,c:GR});
   const fe="Fecha: "+rpAhora(); txt(fe,A4[0]-M-fR.widthOfTextAtSize(fe,9),y-14,{size:9,c:GR});
   y-=44; pg.drawRectangle({x:M,y,width:pw,height:2.5,color:AZ}); y-=12;
   if(filtroActivo(fg)){ pg.drawRectangle({x:M,y:y-18,width:pw,height:18,color:rgb(1,0.93,0.8)}); txt("Filtro activo: "+textoFiltro(fg)+" (todos los porcentajes son de lo filtrado)",M+8,y-12.5,{b:true,size:8.5,c:rgb(0.57,0.25,0.05)}); y-=26; }
@@ -2826,7 +2827,7 @@ async function iaPDF({data,R,titulo,fg,user}){
     ensure(14+ln.length*10); txt(c.loc+" · "+c.el,M,y-10,{b:true,size:8.5}); { let r=rpTx(c.ref); while(r.length>4&&fR.widthOfTextAtSize(r,7)>140) r=r.slice(0,-2); if(r!==rpTx(c.ref)) r=r.replace(/\s*\S?$/,"")+"…"; txt(r,M,y-20,{size:7,c:GR}); }
     ln.forEach((s,i)=>txt(s,M+150,y-10-i*10,{size:8.5})); txt(c.autor+" · "+(rpFecha(c.fecha)||""),M+150,y-12-ln.length*10,{size:7,c:GR});
     y-=Math.max(26,ln.length*10+14); pg.drawLine({start:{x:M,y:y+3},end:{x:A4[0]-M,y:y+3},thickness:0.4,color:LI}); });
-  const tot=pages.length; pages.forEach((p,i)=>{ pg=p; const h="Hoja "+(i+1)+" de "+tot; txt("Chalet Baguales · Informe de avance · Generado por Avance de Obra · "+rpAhora()+" · "+(user.nombre||user.email),M,M-14,{size:7,c:GR}); txt(h,A4[0]-M-fR.widthOfTextAtSize(h,7),M-14,{size:7,c:GR}); });
+  const tot=pages.length; pages.forEach((p,i)=>{ pg=p; const h="Hoja "+(i+1)+" de "+tot; txt(rpCfg().obra+" · Informe de avance · Generado por Avance de Obra · "+rpAhora()+" · "+(user.nombre||user.email),M,M-14,{size:7,c:GR}); txt(h,A4[0]-M-fR.widthOfTextAtSize(h,7),M-14,{size:7,c:GR}); });
   pdf.setTitle("Informe de avance · "+titulo);
   return pdf.save();
 }
