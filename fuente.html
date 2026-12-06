@@ -6007,13 +6007,14 @@ function App(){
     setPlanoZoom(z);
     const centrar=()=>{ const e=planoWrapRef.current; if(!e) return; const d=destino(e); e.scrollLeft=d.left; e.scrollTop=d.top; };
     setTimeout(centrar,60); setTimeout(centrar,250); }
+  const verAreaRef=useRef(0);   // se eligió un sector o una planta con los botones: se ve el sector entero, aunque haya un local abierto
   const sinZoomRef=useRef(false);   // el sector cambió porque el usuario se movió por el plano: no volver a acercar
   const selZRef=useRef(null);   // si en el mismo momento se abrió un local, manda el acercamiento a ese local
   useEffect(()=>{ const sid=sel&&sel.local_id, nuevoSel=sid!==selZRef.current; selZRef.current=sid;
-    if(sinZoomRef.current){ sinZoomRef.current=false; return; } if(AV&&(!sel||!nuevoSel)) zoomSector(); else if(AV&&sel) zoomLocal(sel.local_id); },[AV&&AV.url,modulo,nivel]);
+    if(sinZoomRef.current){ sinZoomRef.current=false; return; } if(AV&&Date.now()<verAreaRef.current){ zoomSector(); return; } if(AV&&(!sel||!nuevoSel)) zoomSector(); else if(AV&&sel) zoomLocal(sel.local_id); },[AV&&AV.url,modulo,nivel]);
   useEffect(()=>{ selZRef.current=sel&&sel.local_id; },[sel&&sel.local_id]);
   // al elegir un local (o en Calibrar), la vista muestra ese local completo, aunque esté entre dos sectores (conectores)
-  const zoomLocal=lid=>{ if(!AV||!lid) return; const l=(data.locales||[]).find(x=>x.local_id===lid); const b=l&&AV.caja([l]); if(!b) return;
+  const zoomLocal=lid=>{ if(!AV||!lid||Date.now()<verAreaRef.current) return; const l=(data.locales||[]).find(x=>x.local_id===lid); const b=l&&AV.caja([l]); if(!b) return;
     const w=b[2]-b[0], h=b[3]-b[1], m=0.25; zoomSector([b[0]-w*m,b[1]-h*m,b[2]+w*m,b[3]+h*m]); };
   useEffect(()=>{ if(sel&&sel.local_id) setTimeout(()=>zoomLocal(sel.local_id),80); },[sel&&sel.local_id,AV&&AV.url]);
   useEffect(()=>{ if(calib&&calibSel) setTimeout(()=>zoomLocal(calibSel),80); },[calib&&calibSel]);
@@ -6073,6 +6074,7 @@ function App(){
     return m;
   },[data,filtroG]);
 
+  function verArea(m,n){ verAreaRef.current=Date.now()+900; if(m===modulo&&n===nivel){ zoomSector(); return; } cambiarArea(m,n); }
   function cambiarArea(m,n){ if(!nivOk(m,n)){ const ok=NIVS.map(x=>x[0]).find(c=>nivOk(m,c)); if(ok) n=ok; }
     setModulo(m); setNivel(n); setCalib(false); setCalibSel(null); setCalibMsg("");
     const a=areas.find(x=>x.modulo===m&&x.nivel===n); setMode((a&&a.plano_url)?"plano":"botones"); }
@@ -6486,10 +6488,10 @@ function App(){
     {movil && <header className="top mtop">
       <div className="mtit"><b>{rpCfg().obra||"Obra"}</b><span className="mtk">Avance de Obra</span></div>
       <div className="mrow">
-        <span className="mgrp">{MODS.map(m=><button key={m} className={"wchip"+(modulo===m?" on":"")} onClick={()=>cambiarArea(m,nivel)}>{mLbl(m)}</button>)}</span>
+        <span className="mgrp">{MODS.map(m=><button key={m} className={"wchip"+(modulo===m?" on":"")} onClick={()=>verArea(m,nivel)}>{mLbl(m)}</button>)}</span>
       </div>
       <div className="mrow">
-        <span className="mgrp">{NIVS_APP.map(([code,nom])=><button key={code} className={"wchip"+(nivel===code?" on":"")} disabled={!nivOk(modulo,code)} title={nivOk(modulo,code)?nom:"No hay "+nom+" en este sector"} onClick={()=>cambiarArea(modulo,code)}>{code}</button>)}</span>
+        <span className="mgrp">{NIVS_APP.map(([code,nom])=><button key={code} className={"wchip"+(nivel===code?" on":"")} disabled={!nivOk(modulo,code)} title={nivOk(modulo,code)?nom:"No hay "+nom+" en este sector"} onClick={()=>verArea(modulo,code)}>{code}</button>)}</span>
         {etBtns}
         <button className={"mfil"+(filtroG.elementos.length||filtroG.rubros.length?" on":"")} title="Filtrar por elemento o rubro" onClick={()=>setHojaOpen(true)}><Ico n="filtro" s={17}/></button>
         <button className="wquitar" disabled={!fAct} title={fAct?"Quitar filtro":"No hay nada filtrado"} onClick={()=>setFiltroG(FILTRO_VACIO)}>
@@ -6503,10 +6505,10 @@ function App(){
       <div className="wtitb"><span className="wtk">Avance de Obra</span><b className="wtn">{rpCfg().obra||"Obra"}</b></div>
       <div className="wr1">
         <span className="wlab">Sector</span>
-        <span className="wgrp">{MODS.map(m=><button key={m} className={"wchip"+(modulo===m?" on":"")} onClick={()=>cambiarArea(m,nivel)}>{mLbl(m)}</button>)}</span>
+        <span className="wgrp">{MODS.map(m=><button key={m} className={"wchip"+(modulo===m?" on":"")} onClick={()=>verArea(m,nivel)}>{mLbl(m)}</button>)}</span>
         <span className="wlab">Planta</span>
         <span className="wgrp">{NIVS_APP.map(([code,nom])=>{const c=cnt(modulo,code);
-          return <button key={code} className={"wchip"+(nivel===code?" on":"")} disabled={!nivOk(modulo,code)} title={nivOk(modulo,code)?nom:"No hay "+nom+" en este sector"} onClick={()=>cambiarArea(modulo,code)}><span className="nlg">{nom}</span><span className="nsh">{code}</span></button>;})}</span>
+          return <button key={code} className={"wchip"+(nivel===code?" on":"")} disabled={!nivOk(modulo,code)} title={nivOk(modulo,code)?nom:"No hay "+nom+" en este sector"} onClick={()=>verArea(modulo,code)}><span className="nlg">{nom}</span><span className="nsh">{code}</span></button>;})}</span>
       </div>
       <div className="wacc"><span className="winf">{infBtns}</span>
         <MenuUsuario user={user} data={data} onPerfil={()=>setPerfilOpen(true)} onPwd={()=>setPwOpen(true)} onUsuarios={()=>setUsersOpen(true)}
@@ -6555,14 +6557,14 @@ function App(){
       <div className="areagrp">
         <span className="lbl">Módulo</span>
         {MODS.map(m=><button key={m} className={"achip"+(modulo===m?" on":"")}
-                     onClick={()=>cambiarArea(m,nivel)}>{mLbl(m)}</button>)}
+                     onClick={()=>verArea(m,nivel)}>{mLbl(m)}</button>)}
         {MATRIZ_V2 && <button className={"fbtn-m"+(fAct?" on":"")} title="Filtros" onClick={()=>setHojaOpen(true)}>⚲{fAct?" Filtro":""}</button>}
       </div>
       <div className="areagrp">
         <span className="lbl">Planta</span>
         {NIVS_APP.map(([code,nom])=>{const c=cnt(modulo,code);
           return <button key={code} className={"achip wide"+(nivel===code?" on":"")} disabled={!nivOk(modulo,code)}
-                   onClick={()=>cambiarArea(modulo,code)}>
+                   onClick={()=>verArea(modulo,code)}>
                    {MATRIZ_V2?<React.Fragment><span className="nfull">{nom}</span><span className="nabr">{code}</span></React.Fragment>:nom}{tienePlano(modulo,code)?" 🗺":""}{c?<span className="cbadge">{c}</span>:null}
                  </button>;})}
       </div>
