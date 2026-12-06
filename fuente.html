@@ -4431,7 +4431,7 @@ function atlasVista(nivel,locs){
     A.locs.forEach(x=>{ if(x.n!==nivel||x.cls.indexOf("techo")>=0||q[0]<x.bb[0]||q[0]>x.bb[2]||q[1]<x.bb[1]||q[1]>x.bb[3]) return;
       if(atlasPolys([x]).some(P=>atlasDentro(P,q[0],q[1]))){ const ar=(x.bb[2]-x.bb[0])*(x.bb[3]-x.bb[1]); if(ar<ba){ ba=ar; best=x; } } });
     if(best) match[l.local_id]=[best]; });
-  return { url:C.url, W:C.W, H:C.H, crop, match, bbL, Ts,
+  return { url:C.url, urlSvg:C0.url, W:C.W, H:C.H, crop, match, bbL, Ts,
     sinRef:m=>!Ts[m],
     posL:l=>{ const p=lab[l.local_id]||(atlasNat(l.plano_x)?pct(atlasDec(l.plano_x),atlasDec(l.plano_y)):tr(l.plano_x,l.plano_y,l.modulo)); return p?{plano_x:p[0],plano_y:p[1]}:{plano_x:null,plano_y:null}; },
     posP:(p,l)=>{
@@ -4665,7 +4665,8 @@ function LocalDetail({local,data,user,onClose,onSaved,initialParte,foco,vecinos,
   const [atlasL,setAtlasL]=useState(!!window.__atlas);
   useEffect(()=>{ if(MATRIZ_V2&&!atlasL) atlasCargar().then(ok=>{ if(ok) setAtlasL(true); }); },[data]);
   const AVL=useMemo(()=>(atlasL&&store.get("av_atlas")!=="no")?atlasVista(local.nivel,(data.locales||[]).filter(l=>l.nivel===local.nivel)):null,[atlasL,local.nivel,data]);
-  const area=AVL?{...(areaR||{modulo:local.modulo,nivel:local.nivel}),plano_url:AVL.url}:areaR;
+  const [rasMal,setRasMal]=useState(false);   // si la imagen ya hecha del Atlas no carga, se usa el dibujo
+  const area=AVL?{...(areaR||{modulo:local.modulo,nivel:local.nivel}),plano_url:(rasMal&&AVL.urlSvg)?AVL.urlSvg:AVL.url}:areaR;
   const posPL=p=>AVL?{...p,...AVL.posP(p,local)}:(atlasNat(p.plano_x)?{...p,plano_x:null,plano_y:null}:p);
   const localP=AVL?{...local,...AVL.posL(local),partes:(local.partes||[]).map(posPL)}:local;
   const draftP=AVL?{...draft,partes:draft.partes.map(posPL)}:draft;
@@ -4689,7 +4690,7 @@ function LocalDetail({local,data,user,onClose,onSaved,initialParte,foco,vecinos,
     setLpZoom(Math.min(1, +(necW/dims.w).toFixed(3)));
   },[dims]);
   useEffect(()=>{ if(!area||!area.plano_url) return; const im=new Image();
-    im.onload=()=>setDims({w:im.naturalWidth||1000,h:im.naturalHeight||1000}); im.src=area.plano_url; },[area&&area.plano_url]);
+    im.onload=()=>setDims({w:im.naturalWidth||1000,h:im.naturalHeight||1000}); im.onerror=()=>{ if(AVL&&AVL.urlSvg&&!rasMal) setRasMal(true); }; im.src=area.plano_url; },[area&&area.plano_url]);
   // v2: va directo al elemento (sin deslizar, que marea) y lo resalta un momento
   function abrirParte(pid){ if(MATRIZ_V2&&!edit){ const p=draft.partes.find(x=>x.parte_id===pid); const id=p&&p.tipo==="TABIQUE"?"TAB":pid;
       setOrdenV2(o=>({tipo:"abrir",id,pid,n:((o&&o.n)||0)+1})); return; }
@@ -6668,7 +6669,7 @@ function App(){
                style={AV&&wrapH?{height:wrapH,maxHeight:wrapH,minHeight:wrapH,overflow:"scroll"}:undefined}>   {/* barras de desplazamiento siempre presentes: si aparecían y desaparecían, el ancho cambiaba y el plano titilaba */}
             {swipeMsg && <div className="swipemsg">{swipeMsg}</div>}
             <div className="inner" style={{"--mk":mkPx+"px", ...(planoZoom>1?{width:(planoZoom*100)+"%"}:{})}}>
-            <img ref={imgRef} src={AV?AV.url:area.plano_url} alt="Plano" onClick={planoClick} draggable={false} className={AV?"atl-img":""}
+            <img ref={imgRef} src={AV?AV.url:area.plano_url} alt="Plano" onError={e=>{ if(AV&&AV.urlSvg&&e.currentTarget.src!==AV.urlSvg) e.currentTarget.src=AV.urlSvg; }} onClick={planoClick} draggable={false} className={AV?"atl-img":""}
                  onLoad={e=>setPlanoVert(e.target.naturalHeight>e.target.naturalWidth)}
                  style={{cursor:calib&&calibSel?"crosshair":"default"}}/>
             {/* Atlas: cada local es su figura, pintada según el avance; se toca para abrir la ficha */}
