@@ -706,6 +706,7 @@
 .calchips .chip.add{background:#fff;border-style:dashed}
 .calchips .chip.ok{background:#15a34a;border-color:#15a34a;color:#fff}
 .calchips .cht{font-size:12px;color:var(--muted);font-weight:600;flex:none}
+line.tramo.vecino:not(.mio):not(.otro){opacity:.45;stroke-dasharray:.25 .15}
 .calpanel{flex:0 0 210px;display:flex;flex-direction:column;gap:10px;background:#fff;border-radius:14px;box-shadow:var(--shadow);padding:10px;max-height:calc(100vh / var(--z,1) - var(--hdrh,0px) - 22px);overflow:auto;position:sticky;top:calc(var(--hdrh,0px) + 10px)}
 .calpanel .cp-tit{font-weight:800;color:var(--brand);font-size:13px}
 .calpanel .cp-g{display:flex;flex-direction:column;gap:5px;border-top:1px solid var(--line);padding-top:8px}
@@ -4459,6 +4460,14 @@ function atlasVista(nivel,locs){
       return sa?[sx/(3*sa),sy/(3*sa)]:null; },
     lineaTab:(p,l)=>{ const u=match[l.local_id]&&ubicTabs(l)[p.parte_id]; return u?u.segs:null; },   // tramos de pared del tabique (en metros del Atlas)
     // tramos del contorno del local (para elegirlos en Calibrar)
+    // paredes de los recintos de al lado (palier, conector…): se pueden elegir para un tabique del local aunque el Atlas las dibuje en otro recinto
+    tramosCerca:l=>{ const ps=match[l.local_id]; if(!ps) return []; const own=new Set(ps), mg=1.5;
+      const x0=Math.min(...ps.map(m=>m.bb[0]))-mg, y0=Math.min(...ps.map(m=>m.bb[1]))-mg, x1=Math.max(...ps.map(m=>m.bb[2]))+mg, y1=Math.max(...ps.map(m=>m.bb[3]))+mg, o=[], vis=new Set();
+      A.locs.forEach(x=>{ if(x.n!==nivel||own.has(x)||x.cls.indexOf("techo")>=0||x.bb[2]<x0||x.bb[0]>x1||x.bb[3]<y0||x.bb[1]>y1) return;
+        atlasPolys([x]).forEach(P=>P.forEach((a,i)=>{ const b=P[(i+1)%P.length]; if(Math.hypot(b[0]-a[0],b[1]-a[1])<0.3) return;
+          const mx=(a[0]+b[0])/2, my=(a[1]+b[1])/2; if(mx<x0||mx>x1||my<y0||my>y1) return;
+          const q=[+a[0].toFixed(3),+a[1].toFixed(3),+b[0].toFixed(3),+b[1].toFixed(3)], kk=q.slice(0,2).join()<q.slice(2).join()?q.join():q.slice(2).concat(q.slice(0,2)).join(); if(vis.has(kk)) return; vis.add(kk); o.push(q); })); });
+      return o; },
     tramos:l=>{ const ps=match[l.local_id]; if(!ps) return []; const o=[], PP=atlasPolys(ps);
       PP.forEach(P=>P.forEach((a,i)=>{ const b=P[(i+1)%P.length]; if(Math.hypot(b[0]-a[0],b[1]-a[1])>=0.05) o.push([+a[0].toFixed(3),+a[1].toFixed(3),+b[0].toFixed(3),+b[1].toFixed(3)]); }));
       // paredes sueltas dentro del local (islas, mesadas, tabiques interiores): las caras de los muros del Atlas que caen adentro
@@ -6685,7 +6694,8 @@ function App(){
                 const l=(data.locales||[]).find(x=>x.local_id===calibSel); if(!l) return null; const TT=window.__atlTab||{}, mio=TT[calibTarget]||[];
                 const k=q=>{ const a=q[0].toFixed(2)+","+q[1].toFixed(2), b=q[2].toFixed(2)+","+q[3].toFixed(2); return a<b?a+"|"+b:b+"|"+a; }, mios=new Set(mio.map(k)), otros=new Set();
                 (l.partes||[]).forEach(p=>{ if(p.parte_id!==calibTarget) (TT[p.parte_id]||[]).forEach(q=>otros.add(k(q))); });
-                return AV.tramos(l).map((q,i)=>{ const e=mios.has(k(q))?" mio":otros.has(k(q))?" otro":"";
+                const propios=AV.tramos(l), kp=new Set(propios.map(k)), cerca=(AV.tramosCerca?AV.tramosCerca(l):[]).filter(q=>!kp.has(k(q)));
+                return propios.concat(cerca).map((q,i)=>{ const e=(mios.has(k(q))?" mio":otros.has(k(q))?" otro":"")+(i>=propios.length?" vecino":"");
                   const Lq=Math.hypot(q[2]-q[0],q[3]-q[1])||1, rc=Math.min(0.08,Lq*0.2)/Lq, ux=(q[2]-q[0])*rc, uy=(q[3]-q[1])*rc;   /* un poquito más corto en las puntas: se ve dónde termina cada pedazo */
                   return <line key={i} className={"tramo"+e+(cortar?" cortar":"")} x1={q[0]+ux} y1={q[1]+uy} x2={q[2]-ux} y2={q[3]-uy} onClick={ev=>{ ev.stopPropagation();
                     if(cortar){ const sv=ev.currentTarget.ownerSVGElement, pt=sv.createSVGPoint(); pt.x=ev.clientX; pt.y=ev.clientY; const m=pt.matrixTransform(sv.getScreenCTM().inverse());
