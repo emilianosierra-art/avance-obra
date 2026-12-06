@@ -3386,7 +3386,9 @@ function mergeFasesByName(plantilla,pid,oldFases,opts){
       const pT=(((pF.grupos||[])[gi]||{}).tareas||[])[ti]||{};
       const tk=clave(pT,t.nombre);
       const ot=oT[tk];
-      if(ot){ t.estado=ot.estado||t.estado; t.comentario=ot.comentario||"";
+      // se conserva todo lo cargado en el ítem (quién y cuándo, fila A/B/C de tabiques, etc.); de la plantilla nueva quedan el nombre y el id
+      const pasar=(dst,src,fuera)=>{ Object.keys(src).forEach(k=>{ if(fuera.indexOf(k)<0) dst[k]=JSON.parse(JSON.stringify(src[k])); }); };
+      if(ot){ pasar(t,ot,["id","nombre","subtareas","alias"]); t.estado=ot.estado||t.estado; t.comentario=ot.comentario||"";
         const ta=aliasNuevo(ot,ot.nombre,t.nombre); if(ta) t.alias=ta; }
       // v2: si el rubro ya estaba al 100% (todo Terminado / No aplica), los ítems nuevos entran como "No aplica" (no le bajan el avance)
       const rubroCompleto=!!(opts&&opts.naSiCompleto&&ot&&(ot.subtareas||[]).length&&(ot.subtareas||[]).every(x=>HECHO(x.estado)));
@@ -3394,7 +3396,7 @@ function mergeFasesByName(plantilla,pid,oldFases,opts){
         const pS=(pT.subs||[])[si]||{};
         const sk=pS._o ? pS._o : ((s.grupo||'')+'\u0000'+s.nombre);
         const os=oS[tk+'\u0000'+sk];
-        if(os){ s.estado=os.estado||s.estado; s.comentario=os.comentario||"";
+        if(os){ pasar(s,os,["id","nombre","grupo","req_doc","alias"]); s.estado=os.estado||s.estado; s.comentario=os.comentario||"";
           const lab=x=>(x.grupo? x.grupo+" · ":"")+x.nombre;
           const sa=aliasNuevo(os,lab(os),lab(s)); if(sa) s.alias=sa; }
         else if(rubroCompleto){ s.estado="No aplica"; if(opts.cuenta) opts.cuenta.n++; }
@@ -3408,6 +3410,27 @@ function mergeFasesByName(plantilla,pid,oldFases,opts){
   const names=new Set(fresh.map(f=>f.nombre));
   (oldFases||[]).forEach(of=>{ if(!names.has(of.nombre) && PERLOCAL_NOMBRES.indexOf(of.nombre)>=0) fresh.push(of); });
   return fresh;
+}
+/* La matriz se cambió (Configuración matriz) mientras el local tenía cambios sin guardar: el borrador toma la estructura nueva
+   (lo que se eliminó de la matriz desaparece, lo nuevo aparece) y conserva lo que se marcó en él, ítem por ítem por nombre.
+   Las etapas por local (Terminaciones) quedan como están en el borrador. */
+function firmaFases(fs){ return JSON.stringify((fs||[]).map(f=>[f.nombre,(f.grupos||[]).map(g=>[g.nombre||"",(g.tareas||[]).map(t=>[t.nombre,(t.subtareas||[]).map(x=>(x.grupo||"")+"\u0000"+x.nombre)])])])); }
+function rebaseDraft(draft,local){
+  const db={}; (local.partes||[]).forEach(p=>{ db[p.parte_id]=p; }); let cambio=false;
+  const partes=(draft.partes||[]).map(dp=>{ const bp=db[dp.parte_id]; if(!bp||!bp.fases||!dp.fases||firmaFases(bp.fases)===firmaFases(dp.fases)) return dp;
+    const F={}, T={}, S={}; dp.fases.forEach(f=>{ F[f.nombre]=f; (f.grupos||[]).forEach(g=>(g.tareas||[]).forEach(t=>{ const kt=f.nombre+"\u0000"+(g.nombre||"")+"\u0000"+t.nombre; T[kt]=t;
+      (t.subtareas||[]).forEach(x=>{ S[kt+"\u0000"+(x.grupo||"")+"\u0000"+x.nombre]=x; }); })); });
+    const nf=JSON.parse(JSON.stringify(bp.fases)).map(f=>{ const of=F[f.nombre]; if(!of) return f;
+      if(of.perLocal||f.perLocal||PERLOCAL_NOMBRES.indexOf(f.nombre)>=0) return JSON.parse(JSON.stringify(of));
+      Object.keys(of).forEach(k=>{ if(k!=="grupos") f[k]=JSON.parse(JSON.stringify(of[k])); });
+      (f.grupos||[]).forEach(g=>(g.tareas||[]).forEach(t=>{ const kt=f.nombre+"\u0000"+(g.nombre||"")+"\u0000"+t.nombre, ot=T[kt]; if(!ot) return;
+        Object.keys(ot).forEach(k=>{ if(k!=="subtareas") t[k]=JSON.parse(JSON.stringify(ot[k])); });
+        t.subtareas=(t.subtareas||[]).map(x=>{ const ox=S[kt+"\u0000"+(x.grupo||"")+"\u0000"+x.nombre]; return ox?JSON.parse(JSON.stringify(ox)):x; }); }));
+      return f; });
+    // etapas por local que el borrador tenía y la base no
+    dp.fases.forEach(f=>{ if((f.perLocal||PERLOCAL_NOMBRES.indexOf(f.nombre)>=0)&&!nf.some(x=>x.nombre===f.nombre)) nf.push(JSON.parse(JSON.stringify(f))); });
+    cambio=true; return {...dp,fases:nf}; });
+  return cambio?{...draft,partes}:draft;
 }
 function initDraft(local,data){
   const nd=JSON.parse(JSON.stringify(local));
@@ -4600,6 +4623,12 @@ function LocalDetail({local,data,user,onClose,onSaved,initialParte,foco,vecinos,
   }
   // v2: la ficha nueva cambia el borrador al instante (para poder deshacer y avisar cuántos cambió)
   const draftRef=useRef(draft); draftRef.current=draft;
+  // si el local cambió afuera (por ejemplo, se aplicó un cambio de la matriz), el borrador se pone al día: sin cambios pendientes se recarga;
+  // con cambios pendientes toma la estructura nueva y conserva lo marcado (así, al guardar, no vuelven los ítems que se eliminaron de la matriz)
+  const localPrev=useRef(local);
+  useEffect(()=>{ if(localPrev.current===local) return; localPrev.current=local;
+    if(!dirtyRef.current){ const nd=initDraft(local,data); draftRef.current=nd; setDraft(nd); return; }
+    const nd=rebaseDraft(draftRef.current,local); if(nd!==draftRef.current){ draftRef.current=nd; setDraft(nd); } },[local]);
   function mutar(fn){ const nd=JSON.parse(JSON.stringify(draftRef.current)); fn(nd.partes); draftRef.current=nd; setDraft(nd); setDirty(true); }
   const [adjL,adjOps]=useAdj(local.local_id);
   const [ordenV2,setOrdenV2]=useState(null);   // v2: abrir un elemento / cerrar todo en la ficha
@@ -4658,7 +4687,7 @@ function LocalDetail({local,data,user,onClose,onSaved,initialParte,foco,vecinos,
     (local.partes||[]).some(p=>p.parte_id===initialParte && hojasFiltradas(p,filtro)===null)));
   const fgL = (filtroActivo(filtro) && !verTodo && !edit) ? filtro : null;
   const [nuevoTipo,setNuevoTipo]=useState("TABIQUE");
-  const [dirty,setDirty]=useState(false);
+  const [dirty,setDirty]=useState(false); const dirtyRef=useRef(false); dirtyRef.current=dirty;
   const [saving,setSaving]=useState(false);
   const [msg,setMsg]=useState("");
   const [askClose,setAskClose]=useState(false);
