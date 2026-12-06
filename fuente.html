@@ -1325,6 +1325,9 @@ async function cargarDatos(sb, uid, email){
   if(v2obra!==MATRIZ_V2){ let ok=false; try{ localStorage.setItem("av_matriz_v2",v2obra?"1":"0"); ok=localStorage.getItem("av_matriz_v2")===(v2obra?"1":"0"); }catch(e){}
     if(ok){ location.reload(); return {ok:false,error:"Cargando la matriz "+(v2obra?"nueva":"anterior")+"…"}; } }
   const comentarios = await leerComentarios(sb, null);   // rev11 ([] si todavía no se corrió 12_comentarios.sql)
+  // comentarios de tabiques que se combinaron o pasaron a otro local: la base no deja cambiarlos de lugar, así que se guarda a dónde van
+  window.__comPartes=(config.com_partes&&typeof config.com_partes==="object")?config.com_partes:{};
+  (comentarios||[]).forEach(c=>{ const m=window.__comPartes[c.id]; if(m){ c.parte_id=m[0]; c.local_id=m[1]; } });
   const res={ok:true, config:{titulo:(config.titulo||"Avance de Obra")}, areas:(areasR.data||[]),
     plantilla, plantillas, locales, comentarios,
     usuario:{id:uid, email, nombre:perfil.nombre||email, rol:perfil.rol, puede_editar:puede}};
@@ -1810,6 +1813,9 @@ function v2adjCargar(){ if(v2adjP) return v2adjP; v2adj.cargado=true;
    (las fotos se guardan en el bucket av-fotos, como siempre). Los ids los pone la app, así la lista en memoria y la base coinciden. ===== */
 const V2_BUCKET="av-documentos";
 /* guarda una opción de la obra en av_config (solo admin; función av_guardar_config) */
+// mover comentarios a otro tabique / local en la real: se intenta en la base y, además, queda anotado en av_config (com_partes) para que se vean en su lugar nuevo
+async function comMoverReal(lista){ if(!lista||!lista.length) return; const cp={...(window.__comPartes||{})}; lista.forEach(([id,parte,local])=>{ cp[id]=[parte,local]; });
+  window.__comPartes=cp; await v2guardarConfig("com_partes",cp); }
 async function v2guardarConfig(clave,valor){ if(!V2REAL()) return true; const {error}=await getSB().rpc('av_guardar_config',{p_clave:clave,p_valor:valor});
   if(error){ alert("No se pudo guardar la configuración ("+clave+"): "+error.message); return false; } return true; }
 const V2REAL=()=>ONLINE&&!!getSB();
@@ -6190,7 +6196,8 @@ function App(){
     setData(d=>({...d,locales:d.locales.map(x=>x.local_id===l.local_id?nl:x),
       comentarios:destN?(d.comentarios||[]).map(c=>c.parte_id===p.parte_id?{...c,parte_id:destN.parte_id}:c):d.comentarios})); if(CLON) clonGuardarLocal(nl);
     if(destN){   // los comentarios (hilos) del eliminado pasan al que queda
-      if(!CLON&&V2REAL()){ try{ await getSB().from('av_comentarios').update({parte_id:destN.parte_id}).eq('parte_id',p.parte_id); }catch(e){ console.warn("mover comentarios",e); } }
+      if(!CLON&&V2REAL()){ try{ await getSB().from('av_comentarios').update({parte_id:destN.parte_id}).eq('parte_id',p.parte_id);
+        await comMoverReal((data.comentarios||[]).filter(c=>c.parte_id===p.parte_id).map(c=>[c.id,destN.parte_id,l.local_id])); }catch(e){ console.warn("mover comentarios",e); } }
       if(CLON){ const F=(await clonDB.get("fusiones"))||[]; F.push({local_id:l.local_id,de:p.parte_id,de_etq:p.etiqueta,en:destN.parte_id,en_etq:destN.etiqueta,cuando:new Date().toISOString()}); clonDB.set("fusiones",F); window.__fusiones=F; }
       const tt=window.__atlTab||{}; if(tt[p.parte_id]){ window.__atlTab={...tt,[destN.parte_id]:(tt[destN.parte_id]||[]).concat(tt[p.parte_id])}; } }
     if(window.__atlTab&&window.__atlTab[p.parte_id]){ const m={...window.__atlTab}; delete m[p.parte_id]; window.__atlTab=m; atlTabGuardar(); setAtlTabV(v=>v+1); }
@@ -6219,6 +6226,9 @@ function App(){
     if(!CLON&&V2REAL()){ const sb=getSB();
       try{ for(const de of Object.keys(mapa)) await sb.from('av_comentarios').update({local_id:dst.local_id,parte_id:mapa[de]}).eq('parte_id',de);
         await sb.from('av_comentarios').update({local_id:dst.local_id}).eq('local_id',src.local_id);
+        for(const c of (data.comentarios||[]).filter(c=>c.local_id===src.local_id&&!c.parent_id)){   // al borrar el local se borrarían: se copian al local que queda
+          await sb.rpc('av_comentar',{p_local_id:dst.local_id,p_parte_id:c.parte_id?mp(c.parte_id):null,p_ref:c.ref||"",p_parent_id:null,
+            p_texto:"[Comentario de "+(c.autor_nombre||"")+" del "+new Date(c.creado_en).toLocaleDateString("es-AR")+", pasado desde el "+src.numero+" al unir los locales] "+(c.texto||""),p_foto:c.foto_path||null}); }
         await sb.from('av_reportes').update({local_id:dst.local_id}).eq('local_id',src.local_id);
         await sb.from('av_adjuntos').update({local_id:dst.local_id}).eq('local_id',src.local_id);
         await v2guardarConfig("procore_aprobados",window.__procore||[]); }catch(e){ console.warn("unir: mover datos",e); } }
