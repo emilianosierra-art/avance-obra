@@ -690,6 +690,9 @@
 .atl-ov path.on{fill-opacity:.08;stroke:#1e3a5f;stroke-width:.12;stroke-opacity:.7}
 .atl-ov.cal path{cursor:default}
 .atl-ov line.tramo{stroke:#94a3b8;stroke-width:.5;stroke-opacity:.25;pointer-events:stroke;cursor:pointer;stroke-linecap:butt}
+/* marcando los tramos de un tabique: las burbujas no tapan las paredes (se tocan de largo) y las paredes se ven más */
+.planowrap.marcando .pmarker,.planowrap.marcando .marker{pointer-events:none;opacity:.55}
+.planowrap.marcando .atl-ov line.tramo:not(.mio):not(.otro){stroke-opacity:.45}
 .atl-ov line.tramo:hover{stroke:#e8892c;stroke-opacity:.6}
 .atl-ov line.tramo.mio{stroke:#e8892c;stroke-opacity:.95}
 .atl-ov line.tramo.cortar{cursor:crosshair}
@@ -1315,7 +1318,8 @@ async function cargarDatos(sb, uid, email){
   window.__rpCfgObra = (config.rp_cfg && typeof config.rp_cfg==="object") ? config.rp_cfg : null;   // datos de los informes que fijó el admin
   if(config.v2_cats && typeof config.v2_cats==="object") Object.assign(v2cats, config.v2_cats);       // categorías de documentos
   if(config.atlas_tabiques && typeof config.atlas_tabiques==="object") window.__atlTab=config.atlas_tabiques;   // tramos de pared de cada tabique sobre el Atlas
-  if(config.atlas && typeof config.atlas==="object") window.__atlasCfg=config.atlas;   // Atlas de obra subido a Supabase: {v, txt: ruta del archivo, ras: {planta: ruta de la imagen}}
+  if(config.atlas && typeof config.atlas==="object") window.__atlasCfg=config.atlas;
+  if(config.atlas_codigos && typeof config.atlas_codigos==="object") window.__atlCod=config.atlas_codigos;   // recintos del Atlas de cada local, fijados al cambiarle el nombre   // Atlas de obra subido a Supabase: {v, txt: ruta del archivo, ras: {planta: ruta de la imagen}}
   v2perfiles[email]={titulo:perfil.titulo||"",firma:perfil.firma||null};                               // título y firma del usuario
   window.__misPrefs=(perfil.prefs&&typeof perfil.prefs==="object")?perfil.prefs:{};                     // preferencias (último comentario visto, etc.)
   // usuarios para @mencionar (16_menciones.sql: av_usuarios_mencion). Si todavía no está, se usan los autores de comentarios.
@@ -1706,6 +1710,7 @@ async function clonCargar(d){
   const C=await clonDB.get("coms"); if(C) d.comentarios=C;
   const K=await clonDB.get("cats"); if(K) Object.assign(v2cats,K);
   const AT=await clonDB.get("atl_tab"); if(AT) window.__atlTab=AT;
+  const ACD=await clonDB.get("atl_cod"); if(ACD) window.__atlCod=ACD;
   const FU=await clonDB.get("fusiones"); if(FU) window.__fusiones=FU;
   const PF=await clonDB.get("perfiles"); if(PF) Object.assign(v2perfiles,PF);
 }
@@ -1734,6 +1739,9 @@ async function clonAplicarImport(j,base){
     // locales que se vuelven a como están en la copia de la real (si no los tocaste después)
     const rev=(j.revertir||[]).filter(id=>{ const b=(base||[]).find(x=>x.local_id===id); if(!b) return false; if(L[id]&&pv.locales&&pv.locales[id]&&fp(L[id],T0)!==fp(pv.locales[id],pv.atl_tab||{})) return false; return true; });
     const ids=Object.keys(j.locales).filter(id=>!no.has(id));
+    // si el local que queda no se carga (lo tocaste), tampoco se une ni se borra el otro
+    { const bloq=(j.unificaciones||[]).filter(u=>no.has(u.en)&&j.locales[u.en]).map(u=>u.de);
+      if(bloq.length){ j.unificaciones=j.unificaciones.filter(u=>bloq.indexOf(u.de)<0); j.borrados=(j.borrados||[]).filter(x=>bloq.indexOf(x)<0); } }
     ids.forEach(id=>{ L[id]=j.locales[id]; });
     (j.renombrar_locales||[]).forEach(r=>{ const l=L[r.local_id]||(base||[]).find(x=>x.local_id===r.local_id); if(l) L[r.local_id]={...l,numero:r.numero,nombre:r.nombre}; });
     const BO=(await clonDB.get("borrados"))||[]; (j.borrados||[]).forEach(id=>{ if(BO.indexOf(id)<0) BO.push(id); delete L[id]; });
@@ -4230,6 +4238,8 @@ async function atlasCargar(){ if(window.__atlas) return true; if(atlasProm) retu
       txt=await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream("gzip"))).text(); }
     window.__atlas=JSON.parse(txt); await atlasRasLeer(); return true; }catch(e){ console.warn("Atlas",e); atlasProm=null; return false; } })(); }
 const atlasCache={}, atlasTabCache={};
+const ATLAS_EXTRA={"B-PB-E2 (120-121)":["E2","120","121"], "C2-PB-3":["E3","138","139"], "C1-PA-E2":["E2","216","217"], "C2-PA-E3":["E3","227","228"], "C1-EP-E2":["E2","310","311"]},
+  ATLAS_CONTORNO=Object.keys(ATLAS_EXTRA);   // conectores (escalera + sus dos paliers) = un solo local, con tabiques solo en el contorno y la burbuja al centro
 /* El plano del Atlas es un dibujo vectorial: el navegador lo tiene que volver a pintar cada vez que se abre o se hace zoom, y en el celular eso es lento.
    La primera vez se pasa a imagen (una sola vez por equipo y por versión del Atlas) y se guarda en el equipo; después se usa esa imagen, que abre al toque. */
 const ATLAS_RAS_ESC=1.5; let atlasRasDB=null; window.__atlasRas={};
@@ -4376,7 +4386,10 @@ function atlasVista(nivel,locs){
   // plano continuo de toda la planta: el recorte abarca todos los locales de la app en ese nivel
   const A=window.__atlas; if(!A||!nivel) return null; const nv=A.niveles[nivel]; if(!nv) return null;
   const byCod={}; A.locs.forEach(x=>{ if(x.n===nivel&&x.c&&x.cls.indexOf("techo")<0) (byCod[x.c]=byCod[x.c]||[]).push(x); });
-  const match={}; locs.forEach(l=>{ const ps=[].concat(...String(l.numero||"").trim().split(/\s+/).map(t=>byCod[t]||byCod[t.replace(/-(SS|PB|PA|EP)$/,"")]||[])); /* "E4-PB" = escalera E4 de esa planta */ if(ps.length) match[l.local_id]=ps; });
+  // códigos del número del local: "E4-PB" = escalera E4 de esa planta; "E2 (120-121)" = la escalera E2 y los recintos 120 y 121 (el palier)
+  const codigos=t=>{ t=t.replace(/[()]/g,""); const r=t.match(/^(\d+)-(\d+)$/); if(r&&!byCod[t]){ const a=+r[1], b=+r[2]; if(b>=a&&b-a<10){ const o=[]; for(let n=a;n<=b;n++) o.push(String(n)); return o; } } return [t]; };
+  const match={}; locs.forEach(l=>{ const fij=(window.__atlCod||{})[l.local_id]; const cods=(fij&&fij.length?fij:String(l.numero||"").trim().split(/\s+/).flatMap(codigos)).concat(ATLAS_EXTRA[l.local_id]||[]);   // recintos fijos del local (no dependen del número que se le ponga)
+    const ps=[...new Set([].concat(...cods.map(t=>byCod[t]||byCod[t.replace(/-(SS|PB|PA|EP)$/,"")]||[])))]; if(ps.length) match[l.local_id]=ps; });
   const ms=[].concat(...Object.values(match)); if(!ms.length) return null;
   const x0=Math.min(...ms.map(m=>m.bb[0])), y0=Math.min(...ms.map(m=>m.bb[1])), x1=Math.max(...ms.map(m=>m.bb[2])), y1=Math.max(...ms.map(m=>m.bb[3]));
   const mg=1.5, crop=[x0-mg,y0-mg,(x1-x0)+2*mg,(y1-y0)+2*mg].map(v=>+v.toFixed(2));
@@ -4388,8 +4401,9 @@ function atlasVista(nivel,locs){
   const C0=atlasCache[key], ras=window.__atlasRas[key]; if(!ras) atlasRasHacer(key,C0.url,C0.W,C0.H);
   const C=ras?{...C0,url:ras}:C0;
   const pct=(x,y)=>[+(100*(x-crop[0])/crop[2]).toFixed(3), +(100*(y-crop[1])/crop[3]).toFixed(3)];
-  const lab={}, bbL={}; Object.keys(match).forEach(id=>{ const ps=match[id];
+  const lab={}, labC={}, bbL={}; Object.keys(match).forEach(id=>{ const ps=match[id];
     const g=ps.reduce((a,b)=>((b.bb[2]-b.bb[0])*(b.bb[3]-b.bb[1])>(a.bb[2]-a.bb[0])*(a.bb[3]-a.bb[1])?b:a)); lab[id]=pct(g.lab[0],g.lab[1]);
+    if(ATLAS_CONTORNO.indexOf(id)>=0) labC[id]=pct((Math.min(...ps.map(m=>m.bb[0]))+Math.max(...ps.map(m=>m.bb[2])))/2,(Math.min(...ps.map(m=>m.bb[1]))+Math.max(...ps.map(m=>m.bb[3])))/2);   // conector: la burbuja al centro de todo el local
     const a=pct(Math.min(...ps.map(m=>m.bb[0])),Math.min(...ps.map(m=>m.bb[1]))), b=pct(Math.max(...ps.map(m=>m.bb[2])),Math.max(...ps.map(m=>m.bb[3]))); bbL[id]=[a[0],a[1],b[0],b[1]]; });
   // cada módulo tenía su propia imagen: una transformación por módulo (con sus locales de referencia)
   const Ts={}; [...new Set(locs.map(l=>l.modulo))].forEach(m=>{
@@ -4433,7 +4447,7 @@ function atlasVista(nivel,locs){
     if(best) match[l.local_id]=[best]; });
   return { url:C.url, urlSvg:C0.url, W:C.W, H:C.H, crop, match, bbL, Ts,
     sinRef:m=>!Ts[m],
-    posL:l=>{ const p=lab[l.local_id]||(atlasNat(l.plano_x)?pct(atlasDec(l.plano_x),atlasDec(l.plano_y)):tr(l.plano_x,l.plano_y,l.modulo)); return p?{plano_x:p[0],plano_y:p[1]}:{plano_x:null,plano_y:null}; },
+    posL:l=>{ const p=labC[l.local_id]||lab[l.local_id]||(atlasNat(l.plano_x)?pct(atlasDec(l.plano_x),atlasDec(l.plano_y)):tr(l.plano_x,l.plano_y,l.modulo)); return p?{plano_x:p[0],plano_y:p[1]}:{plano_x:null,plano_y:null}; },
     posP:(p,l)=>{
       if(p.tipo==="TABIQUE"&&match[l.local_id]){ const u=ubicTabs(l)[p.parte_id]; if(u){ const w=pct(u.pos[0],u.pos[1]); return {plano_x:w[0],plano_y:w[1]}; } }
       if(atlasNat(p.plano_x)){ const w=pct(atlasDec(p.plano_x),atlasDec(p.plano_y)); return {plano_x:w[0],plano_y:w[1]}; }   // ya ubicado sobre el Atlas
@@ -4460,10 +4474,19 @@ function atlasVista(nivel,locs){
     lineaTab:(p,l)=>{ const u=match[l.local_id]&&ubicTabs(l)[p.parte_id]; return u?u.segs:null; },   // tramos de pared del tabique (en metros del Atlas)
     // tramos del contorno del local (para elegirlos en Calibrar)
     tramos:l=>{ const ps=match[l.local_id]; if(!ps) return []; const o=[], PP=atlasPolys(ps);
-      PP.forEach(P=>P.forEach((a,i)=>{ const b=P[(i+1)%P.length]; if(Math.hypot(b[0]-a[0],b[1]-a[1])>=0.05) o.push([+a[0].toFixed(3),+a[1].toFixed(3),+b[0].toFixed(3),+b[1].toFixed(3)]); }));
+      // locales que juntan varios recintos como uno solo (conector: escalera + paliers): solo cuenta el contorno de afuera, no las líneas entre recintos ni las de la escalera
+      const cont=ATLAS_CONTORNO.indexOf(l.local_id)>=0&&PP.length>1;
+      const dSeg=(x,y,a,b)=>{ const dx=b[0]-a[0],dy=b[1]-a[1],L2=dx*dx+dy*dy||1e-9,t=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/L2)); return Math.hypot(x-a[0]-t*dx,y-a[1]-t*dy); };
+      // línea entre recintos distintos (escalera / palier): no es tabique. Si el Atlas dibujó dos veces el mismo recinto (uno adentro del otro), se toma una sola vez.
+      const PPc=cont?[].concat(...ps.map(x=>atlasPolys([x]).map(P=>({P,c:x.c})))):PP.map(P=>({P,c:""}));
+      const interior=(it,mx,my)=>PPc.some(o2=>o2.P!==it.P&&o2.c!==it.c&&(atlasDentro(o2.P,mx,my)||o2.P.some((a,i)=>dSeg(mx,my,a,o2.P[(i+1)%o2.P.length])<0.3)));
+      const oc=[], repetida=(a,b,c)=>o.some((q,j)=>oc[j]===c&&dSeg((a[0]+b[0])/2,(a[1]+b[1])/2,[q[0],q[1]],[q[2],q[3]])<0.02&&Math.abs((q[2]-q[0])*(b[1]-a[1])-(q[3]-q[1])*(b[0]-a[0]))<0.05*Math.hypot(q[2]-q[0],q[3]-q[1])*Math.hypot(b[0]-a[0],b[1]-a[1])+1e-9);
+      PPc.forEach(it=>it.P.forEach((a,i)=>{ const P=it.P, b=P[(i+1)%P.length]; if(Math.hypot(b[0]-a[0],b[1]-a[1])<0.05) return;
+        if(cont&&(interior(it,(a[0]+b[0])/2,(a[1]+b[1])/2)||repetida(a,b,it.c))) return;
+        o.push([+a[0].toFixed(3),+a[1].toFixed(3),+b[0].toFixed(3),+b[1].toFixed(3)]); oc.push(it.c); }));
       // paredes sueltas dentro del local (islas, mesadas, tabiques interiores): las caras de los muros del Atlas que caen adentro
       const dOut=(x,y)=>Math.min(...PP.map(P=>{ let m=1e9; for(let i=0;i<P.length;i++){ const a=P[i],b=P[(i+1)%P.length],dx=b[0]-a[0],dy=b[1]-a[1],L2=dx*dx+dy*dy||1e-9; let t=((x-a[0])*dx+(y-a[1])*dy)/L2; t=Math.max(0,Math.min(1,t)); m=Math.min(m,Math.hypot(x-a[0]-t*dx,y-a[1]-t*dy)); } return m; }));
-      atlasMuros(nivel).forEach(q=>{ const mx=(q[0]+q[2])/2, my=(q[1]+q[3])/2; if(Math.hypot(q[2]-q[0],q[3]-q[1])<0.05) return;
+      if(!cont) atlasMuros(nivel).forEach(q=>{ const mx=(q[0]+q[2])/2, my=(q[1]+q[3])/2; if(Math.hypot(q[2]-q[0],q[3]-q[1])<0.05) return;
         if(!(PP.some(P=>atlasDentro(P,mx,my))&&dOut(mx,my)>0.08)) return;
         // solo caras de verdad: de un lado tiene que estar el muro y del otro no (así no aparecen diagonales sueltas)
         const L=Math.hypot(q[2]-q[0],q[3]-q[1]), nx=-(q[3]-q[1])/L*0.04, ny=(q[2]-q[0])/L*0.04;
@@ -5977,7 +6000,7 @@ function App(){
   // zoom con el que se ve el sector entero
   function zFit(b,el){ const bw=Math.max(b[2]-b[0],4), bh=Math.max(b[3]-b[1],4), ratio=AV.H/AV.W, wW=el.clientWidth||800, wH=movil?Math.max(el.clientHeight,innerHeight*0.62):(el.clientHeight||wW*ratio);   /* en el celular el plano puede crecer para abajo */
     const z=Math.min(90/bw, 90*wH/(bh*wW*ratio)); return +Math.max(1,Math.min(8,z)).toFixed(2); }
-  function zoomSector(){ if(!AV) return; const b=AV.caja(localesArea); const el=planoWrapRef.current; if(!b||!el) return;
+  function zoomSector(b0){ if(!AV) return; const b=b0||AV.caja(localesArea); const el=planoWrapRef.current; if(!b||!el) return;
     const z=zFit(b,el), cx=(b[0]+b[2])/2, cy=(b[1]+b[3])/2;
     autoScrRef.current=Date.now()+700;   // el desplazamiento que hace la app no cambia el sector elegido
     const destino=e=>({left:cx/100*e.scrollWidth-e.clientWidth/2, top:cy/100*e.scrollHeight-e.clientHeight/2});
@@ -5987,8 +6010,13 @@ function App(){
   const sinZoomRef=useRef(false);   // el sector cambió porque el usuario se movió por el plano: no volver a acercar
   const selZRef=useRef(null);   // si en el mismo momento se abrió un local, manda el acercamiento a ese local
   useEffect(()=>{ const sid=sel&&sel.local_id, nuevoSel=sid!==selZRef.current; selZRef.current=sid;
-    if(sinZoomRef.current){ sinZoomRef.current=false; return; } if(AV&&(!sel||!nuevoSel)) zoomSector(); },[AV&&AV.url,modulo,nivel]);
+    if(sinZoomRef.current){ sinZoomRef.current=false; return; } if(AV&&(!sel||!nuevoSel)) zoomSector(); else if(AV&&sel) zoomLocal(sel.local_id); },[AV&&AV.url,modulo,nivel]);
   useEffect(()=>{ selZRef.current=sel&&sel.local_id; },[sel&&sel.local_id]);
+  // al elegir un local (o en Calibrar), la vista muestra ese local completo, aunque esté entre dos sectores (conectores)
+  const zoomLocal=lid=>{ if(!AV||!lid) return; const l=(data.locales||[]).find(x=>x.local_id===lid); const b=l&&AV.caja([l]); if(!b) return;
+    const w=b[2]-b[0], h=b[3]-b[1], m=0.25; zoomSector([b[0]-w*m,b[1]-h*m,b[2]+w*m,b[3]+h*m]); };
+  useEffect(()=>{ if(sel&&sel.local_id) setTimeout(()=>zoomLocal(sel.local_id),80); },[sel&&sel.local_id,AV&&AV.url]);
+  useEffect(()=>{ if(calib&&calibSel) setTimeout(()=>zoomLocal(calibSel),80); },[calib&&calibSel]);
   // al moverse por el plano (dedo, mouse o zoom), queda marcado arriba el sector que está en el centro de la vista
   const cajasSec=useMemo(()=>AV?MODS.map(m=>[m,AV.caja(localesNivel.filter(l=>modG(l.modulo)===m))]).filter(x=>x[1]):[],[AV]);
   const segTRef=useRef(null);
@@ -6242,6 +6270,8 @@ function App(){
       comentarios:(d.comentarios||[]).map(c=>c.local_id===src.local_id?{...c,local_id:dst.local_id,parte_id:c.parte_id?mp(c.parte_id):c.parte_id}:c)}));
     if(CLON){ clonGuardarLocal(ndst); const BO=(await clonDB.get("borrados"))||[]; BO.push(src.local_id); clonDB.set("borrados",BO);
       const UN=(await clonDB.get("unificaciones"))||[]; UN.push({de:src.local_id,de_num:src.numero,en:dst.local_id,en_num:dst.numero,partes:mapa,cuando:new Date().toISOString()}); clonDB.set("unificaciones",UN); window.__unificaciones=UN; }
+    { const C=window.__atlCod=window.__atlCod||{}, cs=[...new Set([...((AV&&AV.match&&AV.match[dst.local_id])||[]),...((AV&&AV.match&&AV.match[src.local_id])||[])].map(m=>m.c).filter(Boolean))];   // el local que queda abarca los recintos de los dos
+      if(cs.length){ C[dst.local_id]=cs; if(CLON) await clonDB.set("atl_cod",C); else await v2guardarConfig("atlas_codigos",C); } }
     if(u.quedar==="de"){   // queda con el número y nombre del local unido
       const r=await apiPost({action:'editar_local',local_id:dst.local_id,numero:src.numero,nombre:src.nombre||""});
       if(r.ok){ setData(d=>({...d,locales:d.locales.map(x=>x.local_id===dst.local_id?{...x,numero:src.numero,nombre:src.nombre||""}:x)})); if(CLON) clonGuardarLocal({...ndst,numero:src.numero,nombre:src.nombre||""}); } }
@@ -6274,12 +6304,18 @@ function App(){
     setConfirmDel(null);
   }
   const [renLoc,setRenLoc]=useState(null);   // Calibrar: cambiar número y nombre del local {lid,numero,nombre}
+  // cambiarle el número o el nombre a un local no cambia nada más: antes se deja fijo con qué recintos del Atlas va
+  async function fijarCodigos(lid){ const C=window.__atlCod=window.__atlCod||{}; if(C[lid]&&C[lid].length) return;
+    const cs=[...new Set(((AV&&AV.match&&AV.match[lid])||[]).map(m=>m.c).filter(Boolean))]; if(!cs.length) return; C[lid]=cs;
+    if(CLON) await clonDB.set("atl_cod",C); else await v2guardarConfig("atlas_codigos",C); }
   async function guardarNomLocal(lid,num,nom){ num=String(num||"").trim(); nom=String(nom||"").trim(); const l=(data.locales||[]).find(x=>x.local_id===lid); if(!l||!num) return false;
+    await fijarCodigos(lid);
     const res=await apiPost({action:'editar_local',local_id:lid,numero:num,nombre:nom});
     if(!res.ok){ setCalibMsg("Error: "+(res.error||"no se pudo cambiar el nombre")); return false; }
     const nl={...l,numero:num,nombre:nom}; setData(d=>({...d,locales:d.locales.map(x=>x.local_id===lid?nl:x)})); if(CLON) clonGuardarLocal(nl); return nl; }
   async function editarLocal(){
     if(!calibSel) return;
+    await fijarCodigos(calibSel);
     const num=(edNum||"").trim(), nom=(edNom||"").trim();
     const res=await apiPost({action:'editar_local',local_id:calibSel,numero:num,nombre:nom});
     if(res.ok){ setData(d=>({...d,locales:d.locales.map(l=>l.local_id===calibSel?{...l,numero:num||l.numero,nombre:nom}:l)}));
@@ -6665,7 +6701,7 @@ function App(){
               onClick={()=>{ if(!calib&&AV){ setSel(null); setSelParte(null); setSelFoco(null); } setCalib(c=>!c);setCalibMsg("")}}>{calib?<b style={{fontSize:13,padding:"0 4px"}}>Terminar</b>:"⚙"}</button>}
           </div>
           <div ref={planoWrapRef} onScroll={AV?seguirSector:undefined} onTouchStart={MATRIZ_V2?pinchIni:undefined} onTouchMove={MATRIZ_V2?pinchMov:undefined} onTouchEnd={MATRIZ_V2?(e=>{ pinchFin(e); swipeFin(e); }):undefined}
-               onPointerDown={MATRIZ_V2?swipeMouseIni:undefined} onDragStart={MATRIZ_V2?(e=>e.preventDefault()):undefined} className={(MATRIZ_V2?"v2pinch ":"")+"planowrap"+(planoVert&&planoZoom===1?" vert":"")+(planoZoom>1?" zoomed":"")+(AV?" atlw":"")}
+               onPointerDown={MATRIZ_V2?swipeMouseIni:undefined} onDragStart={MATRIZ_V2?(e=>e.preventDefault()):undefined} className={(MATRIZ_V2?"v2pinch ":"")+"planowrap"+(planoVert&&planoZoom===1?" vert":"")+(planoZoom>1?" zoomed":"")+(AV?" atlw":"")+(calib&&calibTarget&&calibTarget!=="local"&&calibTarget!=="localPos"?" marcando":"")}
                style={AV&&wrapH?{height:wrapH,maxHeight:wrapH,minHeight:wrapH,overflow:"scroll"}:undefined}>   {/* barras de desplazamiento siempre presentes: si aparecían y desaparecían, el ancho cambiaba y el plano titilaba */}
             {swipeMsg && <div className="swipemsg">{swipeMsg}</div>}
             <div className="inner" style={{"--mk":mkPx+"px", ...(planoZoom>1?{width:(planoZoom*100)+"%"}:{})}}>
