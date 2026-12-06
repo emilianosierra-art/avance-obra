@@ -3396,7 +3396,8 @@ function mergeFasesByName(plantilla,pid,oldFases,opts){
         const pS=(pT.subs||[])[si]||{};
         const sk=pS._o ? pS._o : ((s.grupo||'')+'\u0000'+s.nombre);
         const os=oS[tk+'\u0000'+sk];
-        if(os){ pasar(s,os,["id","nombre","grupo","req_doc","alias"]); s.estado=os.estado||s.estado; s.comentario=os.comentario||"";
+        if(os){ pasar(s,os,["id","nombre","grupo","req_doc","alias"]); if(os.req_exento) s.req_doc=false;   // ítem eximido de documento (ej.: verificación geométrica ya hecha en PB del A)
+          s.estado=os.estado||s.estado; s.comentario=os.comentario||"";
           const lab=x=>(x.grupo? x.grupo+" · ":"")+x.nombre;
           const sa=aliasNuevo(os,lab(os),lab(s)); if(sa) s.alias=sa; }
         else if(rubroCompleto){ s.estado="No aplica"; if(opts.cuenta) opts.cuenta.n++; }
