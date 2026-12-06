@@ -4217,16 +4217,18 @@ const TABIQUES_SQL=false;
    El plano de cada sector sale de la planta del Atlas recortada a sus locales. Las posiciones guardadas (en % de la imagen vieja)
    no se tocan: se pasan a la planta nueva con una transformación calculada con los locales que coinciden por número. */
 window.__atlas=null;
-async function atlasCargar(){ if(window.__atlas) return true;
+let atlasProm=null;
+async function atlasCargar(){ if(window.__atlas) return true; if(atlasProm) return atlasProm;
   // en la app real el Atlas está en Supabase (bucket de documentos, carpeta atlas/), privado: se baja con un enlace firmado
   let url=window.__ATLAS_URL; const cfg=window.__atlasCfg;
   if(!url&&cfg&&cfg.txt&&!CLON&&typeof getSB==="function"&&getSB()){ try{ const r=await getSB().storage.from(V2_BUCKET).createSignedUrl(cfg.txt,3600); url=r&&r.data&&r.data.signedUrl; }catch(e){ console.warn("Atlas",e); }
     window.__ATLAS_URL_V=String(cfg.v||cfg.txt); }
-  if(!url) return false;
-  try{ const r=await fetch(url); if(!r.ok) return false; const t=(await r.text()).trim(); let txt=t;
+  if(!url) return false;   // todavía no se sabe dónde está: se vuelve a intentar cuando lleguen los datos
+  if(atlasProm) return atlasProm;
+  return atlasProm=(async()=>{ try{ const r=await fetch(url); if(!r.ok) return false; const t=(await r.text()).trim(); let txt=t;
     if(t[0]!=="{"){ const bin=atob(t); const u8=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u8[i]=bin.charCodeAt(i);
       txt=await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream("gzip"))).text(); }
-    window.__atlas=JSON.parse(txt); await atlasRasLeer(); return true; }catch(e){ console.warn("Atlas",e); return false; } }
+    window.__atlas=JSON.parse(txt); await atlasRasLeer(); return true; }catch(e){ console.warn("Atlas",e); atlasProm=null; return false; } })(); }
 const atlasCache={}, atlasTabCache={};
 /* El plano del Atlas es un dibujo vectorial: el navegador lo tiene que volver a pintar cada vez que se abre o se hace zoom, y en el celular eso es lento.
    La primera vez se pasa a imagen (una sola vez por equipo y por versión del Atlas) y se guarda en el equipo; después se usa esa imagen, que abre al toque. */
@@ -4661,7 +4663,7 @@ function LocalDetail({local,data,user,onClose,onSaved,initialParte,foco,vecinos,
   const areaR=(data.areas||[]).find(a=>a.modulo===local.modulo&&a.nivel===local.nivel);
   // Atlas de obra: el mini-plano de la ficha usa la misma planta continua que el plano general
   const [atlasL,setAtlasL]=useState(!!window.__atlas);
-  useEffect(()=>{ if(MATRIZ_V2&&!window.__atlas) atlasCargar().then(ok=>{ if(ok) setAtlasL(true); }); },[]);
+  useEffect(()=>{ if(MATRIZ_V2&&!atlasL) atlasCargar().then(ok=>{ if(ok) setAtlasL(true); }); },[data]);
   const AVL=useMemo(()=>(atlasL&&store.get("av_atlas")!=="no")?atlasVista(local.nivel,(data.locales||[]).filter(l=>l.nivel===local.nivel)):null,[atlasL,local.nivel,data]);
   const area=AVL?{...(areaR||{modulo:local.modulo,nivel:local.nivel}),plano_url:AVL.url}:areaR;
   const posPL=p=>AVL?{...p,...AVL.posP(p,local)}:(atlasNat(p.plano_x)?{...p,plano_x:null,plano_y:null}:p);
@@ -5953,7 +5955,7 @@ function App(){
   const [cortar,setCortar]=useState(false);   // Calibrar: modo cortar tramos   // tramos de los tabiques: cambió algo → redibujar   // partes del local que se está editando, sin guardar
   const NIVS_APP=NIVS.filter(([c])=>c!=="SS"||((data&&data.locales)||[]).some(l=>l.nivel==="SS"));   // el Subsuelo aparece solo si tiene locales
   const [usarAtlas,setUsarAtlas]=useState(()=>store.get("av_atlas")!=="no");
-  useEffect(()=>{ if(!MATRIZ_V2) return; atlasCargar().then(ok=>{ if(ok) setAtlasOk(true); }); },[]);
+  useEffect(()=>{ if(!MATRIZ_V2||atlasOk) return; atlasCargar().then(ok=>{ if(ok) setAtlasOk(true); }); },[data]);   // se reintenta cuando llegan los datos (la configuración dice dónde está el Atlas)
   // Atlas de obra como plano continuo de toda la planta: al elegir un sector, el plano se acerca a ese sector
   const localesNivel = data? data.locales.filter(l=>l.nivel===nivel):[];
   const AV=useMemo(()=>(atlasOk&&usarAtlas)?atlasVista(nivel,localesNivel):null,[atlasOk,usarAtlas,nivel,data]);
