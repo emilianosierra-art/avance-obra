@@ -1292,6 +1292,19 @@ body.wfija .planolayout:not(.s3)>.planoside{position:sticky;top:calc(var(--hdrh,
 #cdp .tols input{width:100%;text-align:right}
 #cdp .tols .tolmm{font-size:10px;font-weight:600;color:#15803d;text-transform:none;letter-spacing:0;min-height:12px}
 @media (pointer:coarse){#cdp input{font-size:16px;padding:7px 8px}#cdp button.b{padding:8px 12px}}
+
+#cdpv .pv{font-size:2.8mm}
+#cdpv .pv .pvlogo,#cdpv .pv .pvlogo img{height:11mm}
+#cdpv .pv .pvtit{top:15mm;font-size:3.9mm;padding:1mm 2.5mm}
+#cdpv .hoja.pv:not(.c) .pvcu{top:23mm}
+#cdpv .pv .pvob{margin:2mm 0 1.5mm}
+#cdpv .pv .pvob b{font-size:3.7mm}
+#cdpv .pv .pvband{padding:.6mm 2.5mm;margin:1.5mm 0 1mm;font-size:3mm}
+#cdpv .pv .pvf{padding:.8mm 0 .5mm;font-size:2.8mm}
+#cdpv .pv .pvf .l{min-width:27mm}
+#cdpv .pv .pvap{padding:1.2mm 0 .6mm;font-size:2.8mm}
+#cdpv .pv .pvap .l{min-width:27mm}
+#cdpv .pv .pvap .ck i{width:5mm;height:3.8mm;line-height:3.8mm}
 </style>
 </head>
 <body>
@@ -4176,8 +4189,14 @@ function cdSvg(G,D,o){ o=o||{}; const O=cdOrden(G,D), [x0,y0,x1,y1]=G.bb, m=o.ma
     if(vs.length){ let ang=Math.atan2(dy,dx)*180/Math.PI; if(ang>90) ang-=180; if(ang<-90) ang+=180; h+=txt(pc.p[0]+dx/2,pc.p[1]+dy/2,10,col,vs.map(cdF3).join(' · '),ang,' dy="-0.7em"'); } });
   // escuadras: todas a la vista; con letra solo las medidas
   O.esq.forEach(c=>{ const e=O.esqP(c), Lt=O.letra(c), foco=o.foco==='e'+c; if(o.prot&&!O.medida(c)) return;
-    h+=`<circle cx="${(e.p[0]+e.n[0]*.12).toFixed(3)}" cy="${(e.p[1]+e.n[1]*.12).toFixed(3)}" r="${foco?.16:.1}" fill="${foco?'rgba(219,39,119,.25)':'#fff'}" stroke="#db2777" stroke-width="${sw(foco?2.4:1.5)}"/>`;
-    h+=txt(e.p[0]+e.n[0]*.34,e.p[1]+e.n[1]*.34,12,'#db2777',Lt); });
+    const n=e.n, t=G.tab[e.i], u=t?[(t.b[0]-t.a[0])/t.L,(t.b[1]-t.a[1])/t.L]:[-n[1],n[0]], P=(a,b)=>[e.p[0]+u[0]*a+n[0]*b,e.p[1]+u[1]*a+n[1]*b], f=q=>q[0].toFixed(3)+','+q[1].toFixed(3);
+    const est=(cdEsqR(D,c)||{}).est, col='#db2777', A=o.prot?.42:.26, q=o.prot?.12:.08;
+    if(foco) h+=`<circle cx="${f(P(A*.4,A*.4)).split(',')[0]}" cy="${f(P(A*.4,A*.4)).split(',')[1]}" r=".3" fill="rgba(219,39,119,.15)"/>`;
+    // ángulo recto: dos brazos y el cuadradito del vértice, apoyado en la pared
+    h+=`<path d="M${f(P(A,0.02))}L${f(P(0,0.02))}L${f(P(0,A+0.02))}M${f(P(q,0.02))}L${f(P(q,q+0.02))}L${f(P(0,q+0.02))}" fill="none" stroke="${col}" stroke-width="${sw(foco?2.6:1.7)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    if(est==='APROBADO'){ h+=`<path d="M${f(((c0,k)=>[c0[0]-.13*k,c0[1]])(P(A*.78,A*.8),A/.42))}L${f(((c0,k)=>[c0[0]-.04*k,c0[1]+.09*k])(P(A*.78,A*.8),A/.42))}L${f(((c0,k)=>[c0[0]+.14*k,c0[1]-.12*k])(P(A*.78,A*.8),A/.42))}" fill="none" stroke="#15a34a" stroke-width="${sw(2.4)}" stroke-linecap="round" stroke-linejoin="round"/>`; }
+    else if(est==='RECHAZADO'){ h+=`<path d="M${f(P(A*.55,A*.55))}L${f(P(A*1.05,A*1.05))}M${f(P(A*1.05,A*.55))}L${f(P(A*.55,A*1.05))}" fill="none" stroke="#e11d48" stroke-width="${sw(2.4)}" stroke-linecap="round"/>`; }
+    const lp=P(-0.16,A*.75); h+=txt(lp[0],lp[1],12,col,Lt); });
   if(o.prev&&o.prev.tipo==='esq'){ const c=o.prev; h+=`<circle cx="${(c.p[0]+c.n[0]*.12).toFixed(3)}" cy="${(c.p[1]+c.n[1]*.12).toFixed(3)}" r=".12" fill="#e8892c" opacity=".8"/>`; }
   else if(o.prev){ const c=o.prev; if(c.tipo==='piso') h+=`<circle cx="${c.p[0]}" cy="${c.p[1]}" r=".12" fill="#e8892c" opacity=".8"/>`; else h+=`<line x1="${c.p[0]}" y1="${c.p[1]}" x2="${c.q[0]}" y2="${c.q[1]}" stroke="#e8892c" stroke-width="${sw(2)}"/>`; }
   return {vb,html:h}; }
@@ -4378,26 +4397,24 @@ const S2=()=>cdProtSel();
 /* hoja A4 (en mm, igual que el PDF) */
 function cdPvArmar(){ const L=document.getElementById('cdlam'); if(!L) return; const S=cdProtSel(), D=CDV.D, l=CDV.local;
   const filas=cdProtFilas(), e=cdProtEst(filas), loc=cdLoc(), W=186, H=273;
-  L.innerHTML=''; L.style.transform=''; L.style.width='fit-content';
+  L.innerHTML=''; L.style.transform=''; L.style.width='fit-content'; L.style.position='absolute'; L.style.left='-30000px';
   const hoja=primera=>{ const h=document.createElement('div'); h.className='hoja pv'+(primera?'':' c'); h.style.width=W+'mm'; h.style.height=H+'mm';
     h.innerHTML='<div class="pvlogo"><img src="logo_oys.png" alt="" onerror="this.style.display=\'none\'"></div><div class="pvtit">Control Dimensional de Locales</div>'+(primera?'':'<div class="pvsub"><span>'+cdEsc(loc)+'</span><span>'+cdEsc(cdHoy(D.fecha))+'</span></div>')+'<div class="pvcu"></div><div class="pvpie"></div>';
     L.appendChild(h); return h; };
   const h1=hoja(true), cu=h1.querySelector('.pvcu');
   cu.innerHTML=`<div class="pvob"><b>${cdPe('obra',D.prot.obra||'Obra Bariloche')}</b><span>Fecha: ${cdPe('fecha',cdHoy(D.fecha),'dd/mm/aaaa')}</span></div>
     <div class="pvband">${cdPe('num',D.prot.num||'Control 1')}</div>
-    <div class="pvf"><span class="l">Módulo</span><span>${cdEsc(l.modulo)}</span><span class="l">Nivel</span><span>${cdEsc(nNom(l.nivel))}</span></div>
-    <div class="pvf"><span class="l">Local / Sector</span><span class="w">${cdEsc(loc)}</span></div>
+    <div class="pvf"><span class="l">Local / Sector</span><span class="w">${cdEsc(loc)} · Módulo ${cdEsc(l.modulo)} · ${cdEsc(nNom(l.nivel))}</span></div>
     <div class="pvf"><span class="l">Elemento</span><span class="w">${cdPe('elem',cdProtElem(filas))}</span></div>
     <div class="pvf"><span class="l">Tolerancias</span><span class="w">${cdTolTxt(S)}</span></div>
     <div class="pvf"><span class="l">Observaciones</span><span class="w">${cdPe('obs',D.obs,'Sin observaciones')}</span></div>
     <div class="pvap"><span class="l">Aprobado:</span><span class="ck" data-ap="APROBADO">SI <i>${e==='APROBADO'?'X':''}</i></span><span class="ck" data-ap="RECHAZADO">NO <i>${e==='RECHAZADO'?'X':''}</i></span>${e==='PROCESO'?'<small>en proceso</small>':!e?'<small>sin medir</small>':''}</div>
     <div class="pvband">Plano: ${cdEsc(loc)} · ${cdEsc(nNom(l.nivel))}</div><div class="pvpl"></div>`;
-  const pl=cdPlanito(filas), box=cu.querySelector('.pvpl'); box.style.width=pl.wmm+'mm'; box.style.height=pl.hmm+'mm'; box.style.margin='0 auto 2mm'; box.innerHTML=pl.svg;
-  let cuerpo=cu, tb=null;
+  const box=cu.querySelector('.pvpl'), pxmm=h1.getBoundingClientRect().height/H, disp=Math.max(60,(cu.clientHeight-box.offsetTop)/pxmm-3);
+  const pl=cdPlanito(filas,disp); box.style.width=pl.wmm+'mm'; box.style.height=pl.hmm+'mm'; box.style.margin='0 auto 2mm'; box.innerHTML=pl.svg;
+  let cuerpo=hoja(false).querySelector('.pvcu'), tb=null;
   const tabla=()=>{ const d=document.createElement('div'); d.className='pvtab'; d.innerHTML='<table><thead><tr>'+CD_PCOLS.map(x=>'<th>'+cdEsc(x)+'</th>').join('')+'</tr></thead><tbody></tbody></table>'; cuerpo.appendChild(d); tb=d.querySelector('tbody'); };
   const lleno=()=>cuerpo.scrollHeight>cuerpo.clientHeight+1;
-  // se arma fuera de pantalla para medir y repartir en hojas
-  const C=document.getElementById('cdpvc'); L.style.position='absolute'; L.style.left='-30000px';
   tabla();
   if(!filas.length) tb.innerHTML='<tr><td colspan="'+CD_PCOLS.length+'" style="color:#64748b">Sin mediciones para lo elegido</td></tr>';
   filas.forEach((f,i)=>{ const tr=document.createElement('tr'); if(i===0||filas[i-1].pos!==f.pos) tr.className='g';
@@ -4415,7 +4432,7 @@ function cdPvZoom(){ const L=document.getElementById('cdlam'), C=document.getEle
   const z=CDV.pz||CDV.pzFit, Hh=L.offsetHeight; L.style.transformOrigin='0 0'; L.style.transform='scale('+z.toFixed(3)+')';
   L.style.marginLeft=Math.max(0,(C.clientWidth-w*z)/2)+'px'; L.style.marginRight=(w*z-w)+'px'; L.style.marginBottom=(Hh*z-Hh)+'px'; const zz=document.getElementById('cdpvz'); if(zz) zz.textContent=Math.round(z*100)+'%'; }
 /* planito: el local con sus tabiques, los PC de las filas que salen y las escuadras medidas; escala redonda que entre en el ancho de la hoja */
-function cdPlanito(filas){ const G=CDV.G, [x0,y0,x1,y1]=G.bb, m=0.9, bw=x1-x0+2*m, bh=y1-y0+2*m, W=186; let PH=92;
+function cdPlanito(filas,hmax){ const G=CDV.G, [x0,y0,x1,y1]=G.bb, m=0.9, bw=x1-x0+2*m, bh=y1-y0+2*m, W=186; let PH=hmax||92;
   const es=Math.max(20,Math.ceil(Math.max(bw*1000/W,bh*1000/PH)/5)*5); PH=Math.min(PH,bh*1000/es+2); const PW=Math.min(W,bw*1000/es+24);
   const vw=PW*es/1000, vh=PH*es/1000, vb=[(x0+x1)/2-vw/2,(y0+y1)/2-vh/2,vw,vh];
   const soloPc=[...new Set(filas.filter(f=>f.pcid).map(f=>f.pcid))];
@@ -4437,32 +4454,33 @@ async function cdPdf(){ const Lb=await cargarPdfLib(); if(!Lb) throw new Error('
   const pages=[]; const top=A4[1]-MY;
   const hoja=primera=>{ const pg=pdf.addPage(A4); pages.push(pg);
     if(logo){ const h=mm(13); pg.drawImage(logo,{x:A4[0]-MX-logo.width*h/logo.height,y:top-h,width:logo.width*h/logo.height,height:h}); }
-    const yt=top-mm(17)-mm(7.5); pg.drawRectangle({x:MX,y:yt,width:W,height:mm(7.5),color:GRIS,borderColor:OSC,borderWidth:1}); tx(pg,'Control Dimensional de Locales',MX+mm(2.5),yt+mm(2.2),{b:true,size:12});
+    const yt=top-mm(15)-mm(6.5); pg.drawRectangle({x:MX,y:yt,width:W,height:mm(6.5),color:GRIS,borderColor:OSC,borderWidth:1}); tx(pg,'Control Dimensional de Locales',MX+mm(2.5),yt+mm(1.9),{b:true,size:11});
     let y=yt-mm(3);
     if(!primera){ tx(pg,loc,MX,y-mm(3),{b:true,size:9}); tx(pg,cdHoy(D.fecha),A4[0]-MX,y-mm(3),{b:true,size:9,al:'r'}); pg.drawLine({start:{x:MX,y:y-mm(4.5)},end:{x:A4[0]-MX,y:y-mm(4.5)},thickness:0.7,color:OSC}); y-=mm(8); }
     return {pg,y}; };
   let {pg,y}=hoja(true);
   // obra y fecha
-  y-=mm(6); tx(pg,D.prot.obra||'Obra Bariloche',MX,y,{b:true,size:12.5}); pg.drawLine({start:{x:MX,y:y-3},end:{x:MX+mm(70),y:y-3},thickness:0.85,color:OSC});
+  y-=mm(5); tx(pg,D.prot.obra||'Obra Bariloche',MX,y,{b:true,size:10.5}); pg.drawLine({start:{x:MX,y:y-3},end:{x:MX+mm(70),y:y-3},thickness:0.85,color:OSC});
   tx(pg,'Fecha: '+cdHoy(D.fecha),A4[0]-MX-mm(60),y,{size:9}); pg.drawLine({start:{x:A4[0]-MX-mm(60),y:y-3},end:{x:A4[0]-MX,y:y-3},thickness:0.85,color:OSC});
-  const banda=t=>{ y-=mm(9); pg.drawRectangle({x:MX,y,width:W,height:mm(6),color:GRIS,borderColor:OSC,borderWidth:1}); tx(pg,t,MX+mm(2.5),y+mm(1.8),{b:true,size:9.5}); };
+  const banda=t=>{ y-=mm(7); pg.drawRectangle({x:MX,y,width:W,height:mm(5),color:GRIS,borderColor:OSC,borderWidth:1}); tx(pg,t,MX+mm(2.5),y+mm(1.5),{b:true,size:8.5}); };
   banda(D.prot.num||'Control 1');
-  const campo=(pares)=>{ const ls=pares.map(p=>wrap(p[1],8.8,fR,(p[2]||W-mm(34)))); const n=Math.max(...ls.map(x=>x.length)); y-=mm(2)+n*mm(4.2);
-    let x=MX; pares.forEach((p,i)=>{ tx(pg,p[0],x,y+(n-1)*mm(4.2),{b:true,size:8.8}); ls[i].forEach((ln,j)=>tx(pg,ln,x+mm(34),y+(n-1-j)*mm(4.2),{size:8.8})); x+=mm(34)+(p[2]||0)+mm(6); });
-    pg.drawLine({start:{x:MX,y:y-mm(1.2)},end:{x:A4[0]-MX,y:y-mm(1.2)},thickness:0.6,color:GR}); };
-  y-=mm(2); campo([['Módulo',String(l.modulo),mm(50)],['Nivel',nNom(l.nivel),mm(50)]]);
-  campo([['Local / Sector',loc]]); campo([['Elemento',cdProtElem(filas)]]); campo([['Tolerancias',cdTolTxt(S)]]); campo([['Observaciones',D.obs||'Sin observaciones']]);
-  y-=mm(7); tx(pg,'Aprobado:',MX,y,{b:true,size:9});
-  const ck=(x,t,on)=>{ tx(pg,t,x,y,{size:9}); pg.drawRectangle({x:x+mm(6),y:y-mm(1),width:mm(6),height:mm(4.6),borderColor:OSC,borderWidth:0.85}); if(on) tx(pg,'X',x+mm(9),y,{b:true,size:9,al:'c'}); };
-  ck(MX+mm(34),'SI',e==='APROBADO'); ck(MX+mm(52),'NO',e==='RECHAZADO'); if(e==='PROCESO'||!e) tx(pg,e?'en proceso':'sin medir',MX+mm(72),y,{size:8,c:GR});
+  const campo=(pares)=>{ const ls=pares.map(p=>wrap(p[1],8,fR,(p[2]||W-mm(30)))); const n=Math.max(...ls.map(x=>x.length)); y-=mm(1.4)+n*mm(3.6);
+    let x=MX; pares.forEach((p,i)=>{ tx(pg,p[0],x,y+(n-1)*mm(3.6),{b:true,size:8}); ls[i].forEach((ln,j)=>tx(pg,ln,x+mm(30),y+(n-1-j)*mm(3.6),{size:8})); x+=mm(30)+(p[2]||0)+mm(6); });
+    pg.drawLine({start:{x:MX,y:y-mm(1)},end:{x:A4[0]-MX,y:y-mm(1)},thickness:0.5,color:GR}); };
+  y-=mm(1);
+  campo([['Local / Sector',loc+' · Módulo '+l.modulo+' · '+nNom(l.nivel)]]); campo([['Elemento',cdProtElem(filas)]]); campo([['Tolerancias',cdTolTxt(S)]]); campo([['Observaciones',D.obs||'Sin observaciones']]);
+  y-=mm(5.5); tx(pg,'Aprobado:',MX,y,{b:true,size:8});
+  const ck=(x,t,on)=>{ tx(pg,t,x,y,{size:8}); pg.drawRectangle({x:x+mm(5),y:y-mm(0.9),width:mm(5),height:mm(3.8),borderColor:OSC,borderWidth:0.8}); if(on) tx(pg,'X',x+mm(7.5),y,{b:true,size:8,al:'c'}); };
+  ck(MX+mm(30),'SI',e==='APROBADO'); ck(MX+mm(46),'NO',e==='RECHAZADO'); if(e==='PROCESO'||!e) tx(pg,e?'en proceso':'sin medir',MX+mm(64),y,{size:7.5,c:GR});
   banda('Plano: '+loc+' · '+nNom(l.nivel));
-  const pl=cdPlanito(filas), png=await cdSvgPng(pl.svg,pl.wmm,pl.hmm);
+  const pl=cdPlanito(filas,Math.max(60,(y-mm(1.5)-MY-mm(8))*25.4/72)), png=await cdSvgPng(pl.svg,pl.wmm,pl.hmm);
   y-=mm(1.5)+mm(pl.hmm); const px=MX+(W-mm(pl.wmm))/2; pg.drawRectangle({x:px,y,width:mm(pl.wmm),height:mm(pl.hmm),borderColor:OSC,borderWidth:0.85});
   if(png){ const im=await pdf.embedPng(png); pg.drawImage(im,{x:px,y,width:mm(pl.wmm),height:mm(pl.hmm)}); }
   tx(pg,'Esc. 1:'+pl.es,px+mm(pl.wmm)-2,y+3,{size:6.5,c:GR,al:'r'});
   // planilla
   const cw=[11,22,21,15,15,19,20,20,20,25].map(v=>mm(v)), tot=cw.reduce((a,b)=>a+b,0), sc=W/tot; for(let i=0;i<cw.length;i++) cw[i]*=sc;
   const rh=mm(4.2), piso=MY+mm(9);
+  ({pg,y}=hoja(false));   // la planilla va desde la hoja 2: la 1 queda para el encabezado y el plano
   const cab=()=>{ y-=mm(3)+mm(5.5); pg.drawRectangle({x:MX,y,width:W,height:mm(5.5),color:OSC}); let x=MX; CD_PCOLS.forEach((c,i)=>{ tx(pg,c,x+cw[i]/2,y+mm(1.8),{b:true,size:6.8,c:rgb(1,1,1),al:'c'}); x+=cw[i]; }); };
   cab();
   if(!filas.length){ y-=rh; tx(pg,'Sin mediciones para lo elegido',MX+W/2,y+mm(1.2),{size:7.5,c:GR,al:'c'}); }
