@@ -1130,6 +1130,160 @@ body.wfija .planolayout:not(.s3)>.planoside{position:sticky;top:calc(var(--hdrh,
   .vis-c img,.vis-c canvas{max-width:100%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.2)}
   .vis-m{margin:auto;color:#475569;font:500 14px system-ui,sans-serif;text-align:center;padding:20px}
   @media (max-width:600px){ .vis-ov{padding:0} .vis{border-radius:0;height:100%} }
+
+/* ===== Control dimensional ===== */
+#cdx,#cdpv{--brand:#1e3a5f;--muted:#64748b;--ink:#1e293b}
+#cdx{position:fixed;inset:0;z-index:1000;background:#eef2f7;display:flex;font-family:inherit;color:#1e293b}
+#cdx .cdx-cargando{margin:auto;font-size:15px;color:#475569;display:flex;gap:10px;align-items:center}
+#cdx .cdx-plano{flex:1;position:relative;min-width:0}
+#cdx #cdsvg{width:100%;height:100%;display:block;touch-action:none;background:#f8fafc;cursor:grab}
+#cdx #cdsvg.marca{cursor:crosshair}
+#cdx .cdx-zoom{position:absolute;left:12px;top:12px;display:flex;flex-direction:column;gap:6px}
+#cdx .cdx-zoom button{width:38px;height:38px;border-radius:10px;border:1px solid #e2e8f0;background:#fff;color:#1e3a5f;font-size:18px;font-weight:700;cursor:pointer;box-shadow:0 2px 6px rgba(15,23,42,.1)}
+#cdx #cdp{position:relative;width:442px;max-width:100%;display:flex}
+#cdp .hd .sub{font-size:11.5px;color:var(--muted);margin:-4px 0 8px}
+#cdp .esq.foco{border-color:#f6c08a;box-shadow:0 0 0 2px #fde7d0}
+#cdp .gr.un small{color:var(--muted);font-size:11px}
+.cdaviso{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:#1e3a5f;color:#fff;padding:9px 16px;border-radius:10px;z-index:1020;font-size:13px;box-shadow:0 8px 24px rgba(15,23,42,.25)}
+#cdpv{display:flex!important;z-index:1010}
+#cdpv .pop{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;padding:8px 16px;background:#f1f5f9;border-bottom:1px solid #cbd5e1;font-size:13px}
+#cdpv .pop > div{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+#cdpv .pop .t{font-weight:800;color:#1e3a5f;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em}
+#cdpv .pop .gen{margin-left:auto}
+#cdpv .ck2{display:inline-flex;gap:4px;align-items:center;cursor:pointer;white-space:nowrap}
+#cdpv .pop button.pri{border:0;border-radius:9px;padding:8px 16px;font:inherit;font-size:13px;font-weight:700;background:#e8892c;color:#fff;cursor:pointer}
+#cdpv .pop button.pri:disabled{opacity:.6}
+#cdpv #cdlam .hoja{margin:0 auto 10mm;box-shadow:0 0 0 8mm #fff,0 6px 30px 8mm rgba(0,0,0,.35)}
+#cdpv .pvpl svg{display:block}
+@media (max-width:760px){
+  #cdx{flex-direction:column}
+  #cdx .cdx-plano{flex:0 0 38%}
+  #cdx #cdp{width:100%;flex:1;min-height:0;border-left:0;border-top:1px solid #e2e8f0}
+  #cdp .tols{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #cdpv .pop .gen{margin-left:0}
+}
+.reqdoc.cdim{background:#eef2ff;color:#1e3a5f;border:1px solid #c7d2fe}
+#cdp{background:#f8fafc;border-left:1px solid #e2e8f0;box-shadow:-8px 0 24px rgba(15,23,42,.08);flex-direction:column}
+#cdp .hd{padding:12px 16px 10px;background:#fff;border-bottom:1px solid #e8edf3;position:relative}
+#cdp .hd .c{font-size:24px;font-weight:800;line-height:1;color:var(--brand)}
+#cdp .hd .n{font-size:15px;font-weight:600;margin:4px 0 8px}
+#cdp .hd .x{position:absolute;right:10px;top:10px;border:0;background:none;cursor:pointer;color:var(--muted);padding:2px;display:flex}
+#cdp .hd .fl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding-right:4px}
+#cdp .hd .fl input{width:100%}
+#cdp .hd label{display:flex;flex-direction:column;gap:2px;font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+#cdp input,#cdp select,#cdp textarea{font:inherit;font-size:13px;padding:5px 7px;border-radius:8px;border:1px solid #e2e8f0;background:#fff;color:var(--ink);min-width:0}
+#cdp input:focus,#cdp select:focus,#cdp textarea:focus{outline:2px solid #bfd3ee;border-color:#2c5282}
+#cdp .hd .bt{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}
+#cdp button.b{border:1px solid #e2e8f0;background:#f8fafc;color:var(--brand);border-radius:9px;padding:6px 10px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:5px}
+#cdp button.b.pri{background:var(--brand);border-color:var(--brand);color:#fff}
+#cdp button.b.mini{padding:3px 8px;font-size:11.5px}
+#cdp .bd{flex:1;overflow:auto;padding:8px 12px 20px}
+.cdes{font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:20px;white-space:nowrap;color:#fff;background:#94a3b8;text-transform:uppercase;letter-spacing:.04em;border:0;cursor:pointer;font-family:inherit}
+.cdes.APROBADO{background:#15a34a}
+.cdes.RECHAZADO{background:#e11d48}
+.cdes.PROCESO{background:#f59e0b}
+.cdes.man{box-shadow:0 0 0 2px #fff,0 0 0 3.5px #1e3a5f}
+#cdp .tab{background:#fff;border:1px solid #e8edf3;border-radius:12px;margin:8px 0;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+#cdp .tab.off{opacity:.55}
+#cdp .tab > .th{display:flex;align-items:center;gap:8px;padding:8px 10px;cursor:pointer}
+#cdp .tab > .th b{font-size:16px;color:#15803d;min-width:34px}
+#cdp .tab > .th small{color:var(--muted);flex:1}
+#cdp .tab.cerr > .tc{display:none}
+#cdp .tab .tc{padding:0 10px 10px;border-top:1px solid #f1f5f9}
+#cdp .pc{margin-top:8px}
+#cdp .pc h5{margin:6px 0 4px;font-size:12px;font-weight:800;color:var(--brand);display:flex;align-items:center;gap:6px}
+#cdp .pc h5 small{font-weight:600;color:var(--muted)}
+#cdp .gr{display:grid;grid-template-columns:58px 1fr 1fr 1fr 96px;gap:4px;align-items:center;margin:3px 0}
+#cdp .gr > span:first-child{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+#cdp .gr input{width:100%;text-align:right;padding:4px 6px}
+#cdp .gr .rs{display:flex;flex-direction:column;align-items:flex-end;gap:1px;font-size:10.5px;color:var(--muted);line-height:1.15}
+#cdp .gh{display:grid;grid-template-columns:58px 1fr 1fr 1fr 96px;gap:4px;font-size:10px;color:var(--muted);text-align:right}
+#cdp .gr.un{grid-template-columns:58px 1fr 2fr 96px}
+#cdp .sec{font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:14px 4px 4px}
+#cdp .esq{display:grid;grid-template-columns:34px 52px 1fr 96px;gap:6px;align-items:center;background:#fff;border:1px solid #e8edf3;border-radius:10px;padding:5px 8px;margin:4px 0}
+#cdp .esq b{color:#db2777;font-size:15px}
+#cdp .esq small{color:var(--muted);font-size:11.5px}
+#cdp .esq input{width:100%;text-align:right}
+#cdp textarea{width:100%;min-height:60px;resize:vertical}
+#cdp .ayu{font-size:11.5px;color:var(--muted);margin:6px 4px;line-height:1.4}
+#cdp .hd .fl{grid-template-columns:repeat(2,minmax(0,1fr))}
+#cdp .modo{display:inline-flex}
+#cdp .modo .b{border-radius:0;margin-left:-1px}
+#cdp .modo .b:first-child{border-radius:9px 0 0 9px;margin-left:0}
+#cdp .modo .b:last-child{border-radius:0 9px 9px 0}
+#cdp button.b.on{background:#fde7d0;color:#9a4a0b;border-color:#f6c08a;position:relative;z-index:1}
+#cdp .mhint{margin-top:8px;background:#fff7ed;border:1px solid #fbd5a8;color:#7c3d0b;border-radius:10px;padding:7px 10px;font-size:12.5px;line-height:1.4}
+#cdp .mhint .b{margin-left:4px}
+#cdp .pc h5 .b.mini{font-size:11px;padding:2px 7px}
+#cdp input.nm{width:52px;font-size:16px;font-weight:800;color:#15803d;padding:2px 6px;text-align:center}
+#cdp input.nm.ee{color:#db2777;width:44px;font-size:15px}
+#cdp .esq{grid-template-columns:48px 52px 1fr 96px}
+#cdp details.tabs{background:#fff;border:1px solid #e8edf3;border-radius:12px;margin:4px 0 6px;padding:2px 10px}
+#cdp details.tabs summary{cursor:pointer;padding:7px 0;font-size:12.5px;font-weight:800;color:var(--brand)}
+#cdp details.tabs summary small{font-weight:600;color:var(--muted);margin-left:6px}
+#cdp .trow{display:flex;align-items:center;gap:6px;padding:5px 0;border-top:1px solid #f1f5f9}
+#cdp .trow b{font-size:15px;color:#15803d;min-width:34px}
+#cdp .trow small{color:var(--muted);font-size:11.5px}
+#cdp .pcard > .th b{color:#1d4ed8}
+#cdp .pcard.foco{border-color:#f6c08a;box-shadow:0 0 0 2px #fde7d0}
+#cdp .esq{grid-template-columns:30px 70px 1fr 96px}
+#cdp .esq.sin{background:#fbfcfd}
+#cdp .esq.sin b{color:#cbd5e1}
+#cdp .esq small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cdp .tabs.app{background:#fff;border:1px solid #e8edf3;border-radius:12px;margin:4px 0 6px;padding:8px 10px;font-size:12.5px;color:var(--brand)}
+#cdp .tabs.app small{display:block;color:#15803d;font-weight:700;margin-top:3px;font-size:12px}
+.pv .pvlogo{position:absolute;right:0;top:0;height:13mm}
+.pv .pvlogo img{height:13mm;display:block}
+.pv .pvtit{position:absolute;left:0;right:0;top:17mm;border:.35mm solid #374151;background:#e5e7eb;padding:1.2mm 2.5mm;font-size:4.2mm;font-weight:700;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pv .pvsub{position:absolute;left:0;right:0;top:27mm;display:flex;justify-content:space-between;font-size:3.2mm;font-weight:700;border-bottom:.25mm solid #374151;padding-bottom:1mm}
+.pv .pvcu{position:absolute;left:0;right:0;top:28mm;bottom:7mm;overflow:hidden}
+.hoja.pv{position:relative;overflow:hidden;background:#fff;font-family:Calibri,"Segoe UI",Arial,sans-serif;color:#1f2937;font-size:3.1mm;line-height:1.3}
+.hoja.pv.c .pvcu{top:35mm}
+.pv .pvpie{position:absolute;left:0;right:0;bottom:0;text-align:right;font-size:2.4mm;color:#6b7280;border-top:.2mm solid #cbd5e1;padding-top:1mm}
+.pv .pvob{display:flex;justify-content:space-between;align-items:flex-end;margin:3mm 0 2.5mm}
+.pv .pvob b{font-size:4.4mm;border-bottom:.3mm solid #374151;padding-right:18mm}
+.pv .pvob span{border-bottom:.3mm solid #374151;min-width:60mm}
+.pv .pvband{border:.35mm solid #374151;background:#e5e7eb;padding:.9mm 2.5mm;font-weight:700;margin:2mm 0 1.5mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pv .pvf{display:flex;gap:4mm;align-items:baseline;border-bottom:.25mm solid #6b7280;padding:1.3mm 0 .8mm}
+.pv .pvf .l{font-weight:700;min-width:30mm}
+.pv .pvf .w{flex:1}
+.pv .pvf span:not(.l):not(.w){min-width:40mm}
+.pv .pvap{display:flex;gap:6mm;align-items:center;padding:2mm 0 1mm}
+.pv .pvap .l{font-weight:700;min-width:30mm}
+.pv .pvap .ck{display:inline-flex;align-items:center;gap:1.5mm;cursor:pointer}
+.pv .pvap .ck i{display:inline-block;width:6mm;height:4.6mm;border:.3mm solid #374151;text-align:center;font-style:normal;font-weight:700;line-height:4.6mm}
+.pv .pvap small{color:#6b7280}
+.pv .pvpl{position:relative;border:.3mm solid #374151;margin-bottom:2mm;overflow:hidden}
+.pv .pvtab table{width:100%;border-collapse:collapse;font-size:2.5mm}
+.pv .pvtab th{background:#374151;color:#fff;font-weight:700;padding:.8mm .6mm;text-align:center;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pv .pvtab td{border-bottom:.2mm solid #e5e7eb;padding:.4mm .6mm;text-align:center}
+.pv .pvtab tr.g td{border-top:.3mm solid #9ca3af}
+.pv .pvtab td.R{color:#be123c;font-weight:700}
+.pv .pvtab td.A{color:#15803d;font-weight:700}
+.pv .pvfir{display:flex;flex-direction:column;align-items:flex-end;gap:1mm;margin-top:5mm}
+.pv .pvfir div{display:flex;flex-direction:column;width:70mm;font-size:2.8mm;color:#374151}
+.pv .pvfir .ln{border-bottom:.3mm solid #111827;height:10mm}
+.pv .pvfir .nm{border-bottom:.3mm solid #111827;min-height:5mm;margin-top:1mm;font-size:3.2mm;color:#111827}
+.pv .pe[contenteditable]{background:#fff3c4;border-radius:1mm;outline:none;padding:0 .6mm;min-width:12mm;display:inline-block}
+.pv .pe[contenteditable]:focus{background:#fde68a;box-shadow:0 0 0 .4mm #f59e0b}
+.pv .pe[contenteditable]:empty:before{content:attr(data-ph);color:#9ca3af}
+#cdpv{position:fixed;inset:0;z-index:1010;background:#475569;flex-direction:column}
+#cdpv .pb{display:flex;align-items:center;gap:10px;padding:10px 16px;background:linear-gradient(135deg,#1e3a5f,#2c5282);color:#fff;flex-wrap:wrap}
+#cdpv .pb b{font-size:15px;flex:1}
+#cdpv .pb button{border:0;border-radius:9px;padding:8px 13px;font:inherit;font-size:13px;font-weight:600;background:#fff;color:var(--brand);cursor:pointer}
+#cdpv .pb button.pri{background:#e8892c;color:#fff}
+#cdpv .pz{display:inline-flex;align-items:center;gap:4px}
+#cdpv .pz button{padding:6px 11px;background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.3)}
+#cdpv .pz span{min-width:46px;text-align:center;font-size:13px;font-weight:600}
+#cdpv .pc{flex:1;overflow:auto;padding:16px 0}
+#cdpv #cdlam{display:block!important}
+#cdpv #cdlam .hoja{margin:0 auto 10mm;box-shadow:0 0 0 8mm #fff,0 6px 30px 8mm rgba(0,0,0,.35)}
+#cdpv .pvayu{background:#1e293b;color:#cbd5e1;font-size:12px;padding:6px 16px}
+#cdpv .pvac{color:#fff;padding:40px;text-align:center}
+#cdp .tols{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;background:#fff;border:1px solid #e8edf3;border-radius:12px;padding:7px 9px}
+#cdp .tols label{display:flex;flex-direction:column;gap:2px;font-size:10.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+#cdp .tols input{width:100%;text-align:right}
+@media (pointer:coarse){#cdp input{font-size:16px;padding:7px 8px}#cdp button.b{padding:8px 12px}}
 </style>
 </head>
 <body>
@@ -3876,11 +4030,424 @@ function v2hojas(fila,et,sub,rub){
     return {i,n:s.nombre,sr:s.grupo||"",req:!!s.req_doc,all:()=>todos(objs),get:()=>v2rollup(todos(objs)),meta:()=>s,objs}; });
 }
 
-function FichaV2({draft,mutar,editable,user,local,filtro,adj,adjOps,orden,onInforme,vista}){
+/* ===================== CONTROL DIMENSIONAL (verificación geométrica) =====================
+   Se abre desde un ítem "Verificación geométrica" (tabiques o cielorraso) con "Generar protocolo".
+   Muestra solo el local donde se está: los tabiques son los de la app (tramos del Atlas de cada parte TABIQUE, número = su índice);
+   acá solo se ponen puntos de control (PC) y se miden las escuadras.
+   PC en un tabique: línea perpendicular hasta la pared de enfrente (queda asociada a los dos tabiques); mide distancia a +0,30/+1,20/+1,80,
+   piso y cielo en 3 puntos (contra el láser de +1,00) y plomo. PC en el piso: solo piso y cielo. Sin medidas teóricas: cada medición se
+   compara con el promedio de su grupo y la tolerancia (± mm) cargada a mano en el local.
+   El protocolo (formato de los protocolos de OyS) se ve y se corrige en una vista previa; se adjunta a la verificación geométrica y/o se baja. */
+const CD_HV=['+0,30','+1,20','+1,80'], CD_HVmm=['+300','+1200','+1800'], CD_GN={m:'Muro',p:'Piso',c:'Cielo',pl:'Plomo'};
+const CD_TOLK=[['m','Distancia'],['p','Piso'],['c','Cielo'],['pl','Plomo'],['e','Escuadra']];
+const CD_TIPOS=['DISTANCIA','PISO','CIELO','PLOMO','ESCUADRA'];
+const CD_PCOLS=['PC','Paramento','Tipo','Nivel vert.','Línea horiz.','Teórica (mm)','Tolerancia (mm)','Medición (mm)','Diferencia (mm)','Estado'];
+const cdEsc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const cdNum=s=>{ if(s==null) return null; s=String(s).trim().replace(',','.'); if(s===''||s==='-') return null; const v=parseFloat(s); return isFinite(v)?v:null; };
+const cdMts=s=>{ const v=cdNum(s); if(v==null) return null; return Math.abs(v)>=50?v/1000:v; };   // en metros; si lo cargaron en mm (2050) se pasa a metros
+const cdF3=v=>v==null?'':v.toFixed(3).replace('.',',');
+const cdF1=v=>v==null?'':(Math.round(v*10)/10).toFixed(1).replace('.',',');
+const cdHoy=iso=>{ if(!iso) return ''; const p=iso.split('-'); return p.length===3?p[2]+'/'+p[1]+'/'+p[0]:iso; };
+const cdIso=t=>{ const m=/^\s*(\d{1,2})\/(\d{1,2})\/(\d{4})\s*$/.exec(t||''); return m?m[3]+'-'+('0'+m[2]).slice(-2)+'-'+('0'+m[1]).slice(-2):null; };
+const cdDSeg=(x,y,a,b)=>{ const dx=b[0]-a[0],dy=b[1]-a[1],L2=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/L2)); return {d:Math.hypot(x-a[0]-t*dx,y-a[1]-t*dy),t}; };
+const cdNat=(x,y)=>String(x).localeCompare(String(y),'es',{numeric:true});
+/* guardado: en la prueba, en el equipo (clonDB) por local de la app */
+const cdLS=k=>{ try{ return JSON.parse(store.get('av_'+k)||'null'); }catch(e){ return null; } };
+/* app real: todo el control dimensional en av_config ("control_dim": {local_id: datos}); al guardar se lee lo último y se cambia solo este local */
+async function cdLeerReal(){ try{ const r=await getSB().from('av_config').select('valor').eq('clave','control_dim').maybeSingle(); return (r&&r.data&&r.data.valor)||{}; }catch(e){ return {}; } }
+async function cdCargar(lid){ let D=CLON?await clonDB.get('cd:'+lid):(V2REAL()?(await cdLeerReal())[lid]:null)||cdLS('cd:'+lid); D=D?JSON.parse(JSON.stringify(D)):{}; D.pcs=D.pcs||[]; D.pc=D.pc||{}; D.esq=D.esq||{}; D.prot=D.prot||{};
+  if(!D.tol){ const t=CLON?await clonDB.get('cd.tol'):cdLS('cd.tol'); D.tol=Object.assign({},t||{}); }
+  if(!D.fecha) D.fecha=new Date().toISOString().slice(0,10); return D; }
+let cdT=null;
+function cdGuardarD(lid,D){ D.ts=Date.now(); const c=JSON.parse(JSON.stringify(D)); if(CLON){ clonDB.set('cd:'+lid,c); return; }
+  try{ store.set('av_cd:'+lid,JSON.stringify(c)); }catch(e){}   // copia en el equipo, por si se corta la conexión
+  if(!V2REAL()) return; clearTimeout(cdT); cdT=setTimeout(async()=>{ const todo=await cdLeerReal(); todo[lid]=c;
+    const {error}=await getSB().rpc('av_guardar_config',{p_clave:'control_dim',p_valor:todo}); if(error&&!cdGuardarD.avisado){ cdGuardarD.avisado=true; cdAviso('No se pudo guardar en la app ('+error.message+'). Queda guardado en este equipo.'); } },700); }
+function cdGuardarTol(t){ if(CLON) clonDB.set('cd.tol',t); else { try{ store.set('av_cd.tol',JSON.stringify(t)); }catch(e){} } }
+
+/* geometría del local: tramos de pared de cada tabique de la app, esquinas entre tabiques y contorno del local (Atlas) */
+function cdGeo(local,data){
+  const AV=atlasVista(local.nivel,(data.locales||[]).filter(l=>l.nivel===local.nivel)); const ps=AV&&AV.match&&AV.match[local.local_id];
+  if(!ps||!ps.length) return {error:'Este local no está dibujado en el Atlas.'};
+  const PP=atlasPolys(ps); if(!PP.length) return {error:'Este local no está dibujado en el Atlas.'};
+  const den=(x,y)=>PP.some(P=>atlasDentro(P,x,y));
+  const tabs=(local.partes||[]).filter(p=>p.tipo==='TABIQUE').sort((a,b)=>(+a.indice||0)-(+b.indice||0));
+  const tab=[];
+  tabs.forEach(p=>{ const sg=AV.lineaTab(p,local)||[]; sg.forEach(q=>{ const a=[q[0],q[1]], b=[q[2],q[3]], L=Math.hypot(b[0]-a[0],b[1]-a[1]); if(L<0.05) return;
+    let n=[-(b[1]-a[1])/L,(b[0]-a[0])/L]; const mx=(a[0]+b[0])/2, my=(a[1]+b[1])/2;
+    const adentro=den(mx+n[0]*0.15,my+n[1]*0.15), afuera=den(mx-n[0]*0.15,my-n[1]*0.15); if(!adentro&&afuera) n=[-n[0],-n[1]];
+    tab.push({a,b,L,n,T:+p.indice||0,nom:'T'+(p.indice||'?'),pid:p.parte_id}); }); });
+  // esquinas: puntas de tramos de tabiques distintos que se tocan
+  const esq=[]; const punta=(q,i)=>{ let c=esq.findIndex(e=>Math.hypot(e.p[0]-q[0],e.p[1]-q[1])<0.05); if(c<0){ esq.push({p:[q[0],q[1]],ts:[],is:[]}); c=esq.length-1; } const e=esq[c]; if(e.is.indexOf(i)<0) e.is.push(i); if(e.ts.indexOf(tab[i].T)<0) e.ts.push(tab[i].T); return c; };
+  tab.forEach((t,i)=>{ t.ca=punta(t.a,i); t.cb=punta(t.b,i); });
+  esq.forEach(e=>{ let dx=0,dy=0; e.is.forEach(i=>{ dx+=tab[i].n[0]; dy+=tab[i].n[1]; }); let L=Math.hypot(dx,dy); if(L<1e-6){ dx=1; dy=0; L=1; } let d=[dx/L,dy/L];
+    if(!den(e.p[0]+d[0]*0.25,e.p[1]+d[1]*0.25)&&den(e.p[0]-d[0]*0.25,e.p[1]-d[1]*0.25)) d=[-d[0],-d[1]]; e.d=d; e.ts.sort((x,y)=>x-y); });
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; PP.forEach(P=>P.forEach(q=>{ x0=Math.min(x0,q[0]); y0=Math.min(y0,q[1]); x1=Math.max(x1,q[0]); y1=Math.max(y1,q[1]); }));
+  const muros=atlasMurosP(local.nivel).filter(m=>m.bb[2]>x0-3&&m.bb[0]<x1+3&&m.bb[3]>y0-3&&m.bb[1]<y1+3).map(m=>m.P);
+  return {PP,tab,esq,bb:[x0,y0,x1,y1],muros,tabs,sinPared:tabs.filter(p=>!tab.some(t=>t.pid===p.parte_id)).map(p=>'T'+p.indice)};
+}
+function cdRayo(p,n,PP){ let best=null;
+  PP.forEach(P=>{ for(let k=0;k<P.length;k++){ const c=P[k], d=P[(k+1)%P.length], ex=d[0]-c[0], ey=d[1]-c[1], den=n[0]*ey-n[1]*ex; if(Math.abs(den)<1e-9) continue;
+    const wx=c[0]-p[0], wy=c[1]-p[1], s=(wx*ey-wy*ex)/den, r=(wx*n[1]-wy*n[0])/den; if(s>0.02&&r>=-1e-6&&r<=1+1e-6&&(best==null||s<best)) best=s; } });
+  return best; }
+/* orden: tabiques por número, PC a lo largo de cada tabique y al final los del piso; escuadras en el orden de los tabiques (T1/T2, T2/T3…) */
+function cdOrden(G,D){
+  const ordT=[...new Set(G.tab.map(t=>t.T))].sort((a,b)=>a-b);
+  const finT=pc=>{ let k=null, bd=0.2; const own=pc.T; G.tab.forEach(t=>{ if(t.T===own) return; const d=cdDSeg(pc.q[0],pc.q[1],t.a,t.b).d; if(d<bd){ bd=d; k=t.T; } }); return k; };
+  const lista=D.pcs.map((pc,x)=>{ const it={pc,ta:null,tb:null,k1:1e6,k2:x};
+    if(pc.tipo!=='piso'){ it.ta=pc.T; it.tb=finT(pc); const t=G.tab[pc.i]; if(t&&t.T===pc.T){ const u=[(t.b[0]-t.a[0])/t.L,(t.b[1]-t.a[1])/t.L]; it.k2=(pc.p[0]-t.a[0])*u[0]+(pc.p[1]-t.a[1])*u[1]+pc.i*1000; } it.k1=ordT.indexOf(pc.T); if(it.k1<0) it.k1=5e5; }
+    return it; });
+  lista.sort((a,b)=>a.k1-b.k1||a.k2-b.k2); lista.forEach((it,x)=>{ it.nom='PC'+(x+1); });
+  const esq=G.esq.map((e,c)=>({e,c})).filter(o=>o.e.ts.length>=2).sort((a,b)=>(a.e.ts[0]*1000+a.e.ts[1])-(b.e.ts[0]*1000+b.e.ts[1])).map(o=>o.c);
+  const medida=c=>{ const e=D.esq[c]||{}; return cdNum(e.v)!=null||!!e.o; };
+  const lt={}; let nl=0; esq.forEach(c=>{ if(medida(c)) lt[c]=nl++; });
+  const L=j=>{ let s=''; j++; while(j>0){ const r=(j-1)%26; s=String.fromCharCode(65+r)+s; j=Math.floor((j-1)/26); } return s; };
+  return {ordT,lista,esq,medida,letra:c=>lt[c]==null?null:L(lt[c]),esqTabs:c=>G.esq[c].ts.map(n=>'T'+n).join('/'),esqTs:c=>G.esq[c].ts};
+}
+/* evaluación */
+const cdTolDe=(D,g)=>{ const t=cdNum((D.tol||{})[g]); return t==null?null:Math.abs(t); };
+/* con medida teórica (distancias), cada medición se compara contra la teórica; sin ella, contra el promedio del grupo */
+function cdEvalTres(vals,tol,teo){ const v=vals.map(cdMts).filter(x=>x!=null); if(!v.length) return null;
+  const av=teo!=null?teo:v.reduce((a,b)=>a+b,0)/v.length; let dm=0; v.forEach(x=>{ dm=Math.max(dm,Math.abs(x-av)*1000); });
+  return {n:v.length,av,teo:teo!=null?teo:null,dm,tol,est:v.length<3||tol==null?'PROCESO':(dm<=tol+1e-6?'APROBADO':'RECHAZADO')}; }
+function cdEvalUno(s,tol){ const v=cdNum(s); if(v==null) return null; return {n:1,dm:Math.abs(v),tol,est:tol==null?'PROCESO':(Math.abs(v)<=tol+1e-6?'APROBADO':'RECHAZADO')}; }
+function cdFin(r,ov){ if(!r&&!ov) return null; r=r?Object.assign({},r):{n:0}; r.auto=r.est||null; if(ov){ r.est=ov; r.man=true; } return r; }
+function cdGrupo(D,it,g){ const d=D.pc[it.pc.id]||{}; if(g==='pl') return cdFin(cdEvalUno(d.pl,cdTolDe(D,'pl')),d.o&&d.o.pl); return cdFin(cdEvalTres(d[g]||[],cdTolDe(D,g),g==='m'?cdMts(d.teo):null),d.o&&d.o[g]); }
+const cdEsqR=(D,c)=>{ const e=D.esq[c]||{}; return cdFin(cdEvalUno(e.v,cdTolDe(D,'e')),e.o); };
+function cdJunta(rs){ let hay=false,todo=true,rech=false; rs.forEach(r=>{ if(r&&(r.n||r.man)) hay=true; if(!r||r.est!=='APROBADO') todo=false; if(r&&r.est==='RECHAZADO') rech=true; });
+  return rech?'RECHAZADO':(todo&&rs.length?'APROBADO':(hay?'PROCESO':null)); }
+const cdGruposDe=it=>it.pc.tipo==='piso'?['p','c']:['m','p','c','pl'];
+const cdPcEst=(D,it)=>cdJunta(cdGruposDe(it).map(g=>cdGrupo(D,it,g)));
+function cdEstado(G,D){ const O=cdOrden(G,D), rs=[]; O.lista.forEach(it=>cdGruposDe(it).forEach(g=>rs.push(cdGrupo(D,it,g)))); O.esq.forEach(c=>{ if(O.medida(c)) rs.push(cdEsqR(D,c)); }); return cdJunta(rs); }
+const cdChip=(e,man,o,tit)=>`<button class="cdes ${e||''}${man?' man':''}"${o?` data-o="${o}"`:''} title="${cdEsc(tit||'Tocar para corregir el estado a mano (automático → aprobado → rechazado → automático)')}">${e?(e==='PROCESO'?'en proceso':e.toLowerCase()):'sin medir'}</button>`;
+/* filas del protocolo (las filas sin medición no salen) */
+function cdFilas(G,D){ const O=cdOrden(G,D), out=[];
+  const est=r=>r&&r.est?(r.est==='PROCESO'?'EN PROCESO':r.est):'';
+  const tt=(r,g)=>{ const t=r&&r.tol!=null?r.tol:cdTolDe(D,g); return t==null?'':'±'+cdF1(t); };
+  O.lista.forEach(it=>{ const d=D.pc[it.pc.id]||{}, piso=it.pc.tipo==='piso';
+    const tsP=piso?[]:[it.ta,it.tb].filter(x=>x!=null), par=piso?'PISO':[it.ta,it.tb].map(h=>h!=null?'T'+h:'—').sort(cdNat).join('/');
+    (piso?['p','c']:['m','p','c']).forEach(g=>{ const r=cdGrupo(D,it,g), vs=d[g]||[];
+      [0,1,2].forEach(z=>{ const v=cdMts(vs[z]);
+        out.push({pcid:it.pc.id,ts:tsP,piso,par,tipo:{m:'DISTANCIA',p:'PISO',c:'CIELO'}[g],pos:it.nom,v:g==='m'?CD_HVmm[z]:'+1000',h:g==='m'?'0':'P'+(z+1),teo:g==='m'&&r&&r.teo!=null?cdF1(r.teo*1000):'',tol:tt(r,g),med:v==null?'':cdF1(v*1000),dif:v==null||!r||r.av==null?'':cdF1((v-r.av)*1000),est:est(r),r}); }); });
+    if(!piso){ const rp=cdGrupo(D,it,'pl'), pv=cdNum(d.pl);
+      out.push({pcid:it.pc.id,ts:tsP,par,tipo:'PLOMO',pos:it.nom,v:'0',h:'0',teo:'',tol:tt(rp,'pl'),med:pv==null?'':cdF1(pv),dif:pv==null?'':cdF1(pv),est:est(rp),r:rp}); } });
+  O.esq.filter(c=>O.medida(c)).forEach(c=>{ const e=D.esq[c]||{}, v=cdNum(e.v), r=cdEsqR(D,c);
+    out.push({esq:c,ts:O.esqTs(c),par:O.esqTabs(c),tipo:'ESCUADRA',pos:O.letra(c),v:'',h:'',teo:'',tol:tt(r,'e'),med:v==null?'':cdF1(v),dif:v==null?'':cdF1(v),est:est(r),r}); });
+  return out.filter(f=>f.med!==''||(f.r&&f.r.man)); }
+
+/* ---------- dibujo del local (SVG en metros del Atlas) ---------- */
+function cdSvg(G,D,o){ o=o||{}; const O=cdOrden(G,D), [x0,y0,x1,y1]=G.bb, m=o.margen!=null?o.margen:1.1;
+  const vb=o.vb||[x0-m,y0-m,x1-x0+2*m,y1-y0+2*m]; const k=o.k||Math.max(vb[2],vb[3])/700;   // metros por pixel (para el tamaño de letras y trazos)
+  const fs=z=>(z*k).toFixed(4), sw=z=>(z*k).toFixed(4); let h='';
+  const poly=P=>'M'+P.map(q=>q[0].toFixed(3)+','+q[1].toFixed(3)).join('L')+'Z';
+  h+=`<path d="${G.muros.map(poly).join('')}" fill="#9aa6b5" stroke="#5b6675" stroke-width="${sw(0.8)}" fill-rule="evenodd"/>`;
+  h+=`<path d="${G.PP.map(poly).join('')}" fill="${o.prot?'#fff':'#fff7ed'}" stroke="${o.prot?'#1e3a5f':'#e8892c'}" stroke-width="${sw(o.prot?1.6:1.4)}" fill-rule="evenodd"/>`;
+  const txt=(x,y,z,col,t,rot,extra)=>`<text x="${x.toFixed(3)}" y="${y.toFixed(3)}" font-size="${fs(z)}" fill="${col}" font-weight="800" text-anchor="middle" dominant-baseline="central" font-family="Segoe UI,Arial,sans-serif" stroke="#fff" stroke-width="${sw(z*0.28)}" paint-order="stroke" stroke-linejoin="round"${rot?` transform="rotate(${rot.toFixed(1)} ${x.toFixed(3)} ${y.toFixed(3)})"`:''}${extra||''}>${cdEsc(t)}</text>`;
+  // tabiques
+  G.tab.forEach(t=>{ h+=`<line x1="${t.a[0]}" y1="${t.a[1]}" x2="${t.b[0]}" y2="${t.b[1]}" stroke="#15a34a" stroke-width="${sw(o.prot?3:4)}" stroke-linecap="round" opacity="${o.prot?.75:.6}"/>`; });
+  const porT={}; G.tab.forEach(t=>{ (porT[t.T]=porT[t.T]||[]).push(t); });
+  Object.keys(porT).forEach(T=>{ const ss=porT[T]; let sx=0,sy=0,tot=0,lg=ss[0]; ss.forEach(t=>{ sx+=t.L*(t.a[0]+t.b[0])/2; sy+=t.L*(t.a[1]+t.b[1])/2; tot+=t.L; if(t.L>lg.L) lg=t; });
+    let c=[sx/tot,sy/tot], bd=1e9, cp=c; ss.forEach(t=>{ const r=cdDSeg(c[0],c[1],t.a,t.b); if(r.d<bd){ bd=r.d; cp=[t.a[0]+(t.b[0]-t.a[0])*r.t,t.a[1]+(t.b[1]-t.a[1])*r.t]; lg=t; } });
+    h+=txt(cp[0]+lg.n[0]*.36*(o.prot?1:1),cp[1]+lg.n[1]*.36,o.prot?13:15,'#15803d','T'+T); });
+  // puntos de control
+  O.lista.forEach(it=>{ const pc=it.pc, foco=o.foco===pc.id, e=cdPcEst(D,it), col=e==='APROBADO'?'#15a34a':e==='RECHAZADO'?'#e11d48':'#2563eb';
+    if(o.soloPc&&o.soloPc.indexOf(pc.id)<0) return;
+    if(pc.tipo==='piso'){ h+=`<circle cx="${pc.p[0]}" cy="${pc.p[1]}" r="${(foco?.15:.1)}" fill="${col}" stroke="${foco?'#e8892c':'#fff'}" stroke-width="${sw(foco?3:1.5)}"/>`; h+=txt(pc.p[0],pc.p[1]-.3,9,'#475569',it.nom); return; }
+    h+=`<line x1="${pc.p[0]}" y1="${pc.p[1]}" x2="${pc.q[0]}" y2="${pc.q[1]}" stroke="${foco?'#e8892c':col}" stroke-width="${sw(foco?3:1.4)}" stroke-dasharray="${foco?'':sw(6)+' '+sw(3)}"/>`;
+    h+=`<circle cx="${pc.p[0]}" cy="${pc.p[1]}" r="${foco?.09:.06}" fill="${col}"/>`;
+    const dx=pc.q[0]-pc.p[0], dy=pc.q[1]-pc.p[1], L=Math.hypot(dx,dy)||1;
+    h+=txt(pc.p[0]+dx/L*.36,pc.p[1]+dy/L*.36,9,'#475569',it.nom);
+    const d=D.pc[pc.id]||{}, vs=(d.m||[]).map(cdMts).filter(v=>v!=null);
+    if(vs.length){ let ang=Math.atan2(dy,dx)*180/Math.PI; if(ang>90) ang-=180; if(ang<-90) ang+=180; h+=txt(pc.p[0]+dx/2,pc.p[1]+dy/2,10,col,vs.map(cdF3).join(' · '),ang,' dy="-0.7em"'); } });
+  // escuadras: todas a la vista; con letra solo las medidas
+  O.esq.forEach(c=>{ const e=G.esq[c], Lt=O.letra(c), foco=o.foco==='e'+c; if(o.prot&&!Lt) return;
+    if(Lt) h+=txt(e.p[0]+e.d[0]*.3,e.p[1]+e.d[1]*.3,12,'#db2777',Lt);
+    if(!o.prot&&(!Lt||foco)) h+=`<circle data-esq="${c}" cx="${(e.p[0]+e.d[0]*.13).toFixed(3)}" cy="${(e.p[1]+e.d[1]*.13).toFixed(3)}" r="${foco?.17:.1}" fill="${foco?'rgba(219,39,119,.2)':'rgba(255,255,255,.6)'}" stroke="#db2777" stroke-width="${sw(foco?2.4:1.3)}"/>`; });
+  if(o.prev){ const c=o.prev; if(c.tipo==='piso') h+=`<circle cx="${c.p[0]}" cy="${c.p[1]}" r=".12" fill="#e8892c" opacity=".8"/>`; else h+=`<line x1="${c.p[0]}" y1="${c.p[1]}" x2="${c.q[0]}" y2="${c.q[1]}" stroke="#e8892c" stroke-width="${sw(2)}"/>`; }
+  return {vb,html:h}; }
+
+/* ---------- la vista (pantalla completa) ---------- */
+let CDV=null;
+async function cdAbrirVista(o){   // o: {local,data,user,ctx,adjOps,partes}
+  cdCerrarVista(); const root=document.createElement('div'); root.id='cdx'; document.body.appendChild(root);
+  root.innerHTML='<div class="cdx-cargando">Cargando el plano del local…</div>';
+  const ok=await atlasCargar(); if(!ok){ root.innerHTML='<div class="cdx-cargando">No se pudo cargar el Atlas. <button class="b" data-cdcerrar>Cerrar</button></div>'; root.querySelector('[data-cdcerrar]').onclick=cdCerrarVista; return; }
+  const G=cdGeo(o.local,o.data); const D=await cdCargar(o.local.local_id);
+  CDV=Object.assign({root,G,D,modo:null,foco:null,abiertos:{},prev:null,vb:null},o);
+  if(G.error){ root.innerHTML=`<div class="cdx-cargando">${cdEsc(G.error)} <button class="b" data-cdcerrar>Cerrar</button></div>`; root.querySelector('[data-cdcerrar]').onclick=cdCerrarVista; return; }
+  root.innerHTML=`<div class="cdx-plano"><svg id="cdsvg" xmlns="http://www.w3.org/2000/svg"></svg><div class="cdx-zoom"><button data-z="1.25" title="Acercar">+</button><button data-z="0.8" title="Alejar">−</button><button data-z="0" title="Ver el local entero">⤢</button></div></div><div id="cdp"></div>`;
+  cdArmar(); cdDibujar(); cdEventosPlano(); }
+function cdCerrarVista(){ const r=document.getElementById('cdx'); if(r) r.remove(); const p=document.getElementById('cdpv'); if(p) p.remove(); CDV=null; document.removeEventListener('keydown',cdTecla); }
+function cdTecla(e){ if(e.key==='Escape'&&CDV){ if(document.getElementById('cdpv')) return; if(CDV.modo){ CDV.modo=null; cdArmar(); cdDibujar(); } } }
+function cdGuardar(){ cdGuardarD(CDV.local.local_id,CDV.D); }
+function cdDibujar(){ if(!CDV) return; const s=CDV.root.querySelector('#cdsvg'); if(!s) return; const w=s.clientWidth||600, hgt=s.clientHeight||500;
+  if(!CDV.vb){ const [x0,y0,x1,y1]=CDV.G.bb, m=1.2; const bw=x1-x0+2*m, bh=y1-y0+2*m, k=Math.max(bw/w,bh/hgt); CDV.vb=[(x0+x1)/2-w*k/2,(y0+y1)/2-hgt*k/2,w*k,hgt*k]; }
+  const k=CDV.vb[2]/w; const r=cdSvg(CDV.G,CDV.D,{vb:CDV.vb,k,foco:CDV.foco,prev:CDV.modo?CDV.prev:null});
+  s.setAttribute('viewBox',CDV.vb.map(v=>v.toFixed(3)).join(' ')); s.innerHTML=r.html; s.classList.toggle('marca',!!CDV.modo); }
+function cdASvg(e){ const s=CDV.root.querySelector('#cdsvg'), r=s.getBoundingClientRect(); return {x:CDV.vb[0]+(e.clientX-r.left)/r.width*CDV.vb[2], y:CDV.vb[1]+(e.clientY-r.top)/r.height*CDV.vb[3]}; }
+/* dónde cae un toque: junto a un tabique (PC con su línea hasta la pared de enfrente) o en el medio del local (PC en el piso) */
+function cdCand(x,y){ const G=CDV.G; let best=null;
+  G.tab.forEach((t,i)=>{ const r=cdDSeg(x,y,t.a,t.b); if(r.d<=0.45&&(!best||r.d<best.d)) best={i,d:r.d,t:r.t*t.L}; });
+  if(!best) return G.PP.some(P=>atlasDentro(P,x,y))?{tipo:'piso',p:[+x.toFixed(3),+y.toFixed(3)]}:null;
+  const t=G.tab[best.i], tt=Math.max(0.05,Math.min(t.L-0.05,Math.round(best.t/0.05)*0.05)), u=[(t.b[0]-t.a[0])/t.L,(t.b[1]-t.a[1])/t.L], p=[t.a[0]+u[0]*tt,t.a[1]+u[1]*tt];
+  const s=cdRayo(p,t.n,G.PP); if(s==null) return null;
+  return {tipo:'tab',i:best.i,T:t.T,t:+tt.toFixed(3),p:[+p[0].toFixed(3),+p[1].toFixed(3)],q:[+(p[0]+t.n[0]*s).toFixed(3),+(p[1]+t.n[1]*s).toFixed(3)],luz:+s.toFixed(3)}; }
+function cdAviso(t){ const a=document.createElement('div'); a.className='cdaviso'; a.textContent=t; document.body.appendChild(a); setTimeout(()=>a.remove(),3200); }
+function cdEventosPlano(){ const s=CDV.root.querySelector('#cdsvg'); const pts=new Map(); let mov=false, ini=null, pinch=null;
+  document.addEventListener('keydown',cdTecla);
+  const zoomEn=(f,cx,cy)=>{ const v=CDV.vb, w=v[2]/f, h=v[3]/f; if(w<1.2||w>200) return; CDV.vb=[cx-(cx-v[0])/f,cy-(cy-v[1])/f,w,h]; cdDibujar(); };
+  CDV.root.querySelector('.cdx-zoom').onclick=e=>{ const b=e.target.closest('[data-z]'); if(!b) return; const f=+b.dataset.z; if(!f){ CDV.vb=null; cdDibujar(); return; } const v=CDV.vb; zoomEn(f,v[0]+v[2]/2,v[1]+v[3]/2); };
+  s.addEventListener('wheel',e=>{ e.preventDefault(); const a=cdASvg(e); zoomEn(e.deltaY<0?1.15:1/1.15,a.x,a.y); },{passive:false});
+  s.addEventListener('pointerdown',e=>{ s.setPointerCapture(e.pointerId); pts.set(e.pointerId,{x:e.clientX,y:e.clientY}); mov=false; ini={x:e.clientX,y:e.clientY,vb:CDV.vb.slice()};
+    if(pts.size===2){ const [p1,p2]=[...pts.values()]; pinch={d:Math.hypot(p1.x-p2.x,p1.y-p2.y),vb:CDV.vb.slice(),c:cdASvg({clientX:(p1.x+p2.x)/2,clientY:(p1.y+p2.y)/2})}; } });
+  s.addEventListener('pointermove',e=>{
+    if(pts.has(e.pointerId)){ pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      if(pts.size===2&&pinch){ const [p1,p2]=[...pts.values()], d=Math.hypot(p1.x-p2.x,p1.y-p2.y), f=d/(pinch.d||1), v=pinch.vb, c=pinch.c, w=v[2]/f;
+        if(w>1.2&&w<200){ CDV.vb=[c.x-(c.x-v[0])/f,c.y-(c.y-v[1])/f,w,v[3]/f]; cdDibujar(); } mov=true; return; }
+      if(ini&&Math.hypot(e.clientX-ini.x,e.clientY-ini.y)>6){ mov=true; const r=s.getBoundingClientRect(), k=ini.vb[2]/r.width; CDV.vb=[ini.vb[0]-(e.clientX-ini.x)*k,ini.vb[1]-(e.clientY-ini.y)*k,ini.vb[2],ini.vb[3]]; cdDibujar(); } return; }
+    if(CDV.modo&&e.pointerType==='mouse'){ const a=cdASvg(e); CDV.prev=cdCand(a.x,a.y); cdDibujar(); } });
+  const fin=e=>{ const era=pts.has(e.pointerId); pts.delete(e.pointerId); if(pts.size<2) pinch=null; if(!era||pts.size) return; if(mov){ ini=null; return; } ini=null;
+    const a=cdASvg(e);
+    // tocar una escuadra: se resalta y se va a su casillero
+    if(!CDV.modo){ const O=cdOrden(CDV.G,CDV.D); let bc=null, bd=0.35; O.esq.forEach(c=>{ const q=CDV.G.esq[c]; const d=Math.hypot(a.x-q.p[0]-q.d[0]*.13,a.y-q.p[1]-q.d[1]*.13); if(d<bd){ bd=d; bc=c; } });
+      if(bc!=null){ cdIrA('e'+bc); return; }
+      let bp=null; bd=0.3; O.lista.forEach(it=>{ const pc=it.pc, d=pc.tipo==='piso'?Math.hypot(a.x-pc.p[0],a.y-pc.p[1]):cdDSeg(a.x,a.y,pc.p,pc.q).d; if(d<bd){ bd=d; bp=pc.id; } }); if(bp) cdIrA(bp); return; }
+    const c=cdCand(a.x,a.y); if(!c){ cdAviso('Tocá dentro del local: junto a un tabique o en el piso'); return; }
+    c.id='P'+Date.now().toString(36); CDV.D.pcs.push(c); CDV.abiertos[c.id]=true; CDV.foco=c.id; cdGuardar(); cdArmar(); cdDibujar();
+    const cd=CDV.root.querySelector('.pcard[data-pc="'+c.id+'"]'); if(cd) cd.scrollIntoView({block:'nearest'}); };
+  s.addEventListener('pointerup',fin); s.addEventListener('pointercancel',e=>{ pts.delete(e.pointerId); pinch=null; ini=null; });
+  s.addEventListener('pointerleave',()=>{ if(CDV&&CDV.prev){ CDV.prev=null; cdDibujar(); } });
+  if(!window.__cdRes){ window.__cdRes=true; window.addEventListener('resize',()=>{ if(CDV) cdDibujar(); }); } }
+function cdIrA(f){ CDV.foco=f; if(f[0]!=='e') CDV.abiertos[f]=true; cdArmar(); cdDibujar(); const el=CDV.root.querySelector(f[0]==='e'?'.esq[data-c="'+f.slice(1)+'"]':'.pcard[data-pc="'+f+'"]'); if(el){ el.scrollIntoView({block:'nearest'}); const i=el.querySelector('input'); if(i&&f[0]==='e') i.focus(); } }
+const cdInp=(k,v,ph)=>`<input inputmode="decimal" data-k="${k}" value="${cdEsc(v==null?'':v)}" placeholder="${ph||''}">`;
+const cdResTxt=(r,o)=>cdChip(r&&r.est,r&&r.man,o)+(r&&r.n?'<span>'+(r.tol==null?'falta la tolerancia':(r.teo!=null?'vs teórica ':'')+(r.av!=null?'±'+cdF1(r.dm):cdF1(r.dm))+' / '+(r.av!=null?'±':'')+cdF1(r.tol)+' mm')+'</span>':'');
+const cdRes=(r,o)=>`<div class="rs" data-r="${o}">${cdResTxt(r,o)}</div>`;
+function cdArmar(){ const {G,D,local}=CDV, O=cdOrden(G,D), e=cdEstado(G,D), cdp=CDV.root.querySelector('#cdp');
+  let h=`<div class="hd"><button class="x" data-cdcerrar title="Volver a la ficha">✕</button><div class="c">${cdEsc(local.numero)}</div><div class="n">${cdEsc(local.nombre||'')} <span id="cdel">${cdChip(e,!!D.est,'local','Estado del local. Tocar para corregirlo a mano')}</span></div>`;
+  h+=`<div class="sub">Control dimensional · ${cdEsc(mNom(local.modulo))} · ${cdEsc(nNom(local.nivel))}</div>`;
+  h+=`<div class="fl"><label>Fecha<input type="date" data-f="fecha" value="${cdEsc(D.fecha||'')}"></label></div>`;
+  h+=`<div class="bt"><button class="b${CDV.modo?' on':''}" data-cdmodo>➕ Puntos de control</button><button class="b pri" data-cdprot>📄 Protocolo</button></div>`;
+  if(CDV.modo) h+=`<div class="mhint">Tocá <b>junto a un tabique</b> para poner un PC con su línea hasta la pared de enfrente, o <b>en el medio del local</b> para un PC en el piso. <button class="b mini" data-cdmodo>Listo</button></div>`;
+  h+=`</div><div class="bd">`;
+  h+=`<div class="tabs app"><b>Tabiques de la app</b> <small>${O.ordT.map(n=>'T'+n).join(' · ')||'—'}${G.sinPared.length?' · sin tramos en el Atlas: '+G.sinPared.join(', '):''}</small></div>`;
+  h+=`<div class="sec">Tolerancias (± mm)</div><div class="tols">${CD_TOLK.map(t=>`<label>${t[1]}<input inputmode="decimal" data-tol="${t[0]}" value="${cdEsc((D.tol||{})[t[0]]==null?'':D.tol[t[0]])}" placeholder="—"></label>`).join('')}</div>`;
+  h+=`<div class="sec">Puntos de control</div>`;
+  if(!O.lista.length) h+=`<p class="ayu">Tocá «Puntos de control» y poné los PC en el plano: junto a un tabique (mide distancia, piso, cielo y plomo) o en el piso (mide piso y cielo).</p>`;
+  else h+=`<p class="ayu">Distancia en metros (2,050). Piso y cielo: distancia al láser de +1,00 en 3 puntos. Plomo y escuadras en mm. Cada medición se compara con el promedio de su grupo (o con la teórica, si la cargás en la distancia) y la tolerancia de arriba.</p>`;
+  O.lista.forEach(it=>{ const pc=it.pc, d=D.pc[pc.id]||{}, ab=CDV.abiertos[pc.id], k=pc.id;
+    const donde=pc.tipo==='piso'?'en el piso':'en T'+it.ta+(it.tb!=null?' → T'+it.tb:' → sin tabique enfrente');
+    h+=`<div class="tab pcard${ab?'':' cerr'}${CDV.foco===k?' foco':''}" data-pc="${k}"><div class="th"><b>${it.nom}</b><small>${donde}</small><span data-pe="${k}">${cdChip(cdPcEst(D,it),false,'','Estado del PC')}</span><button class="b mini" data-del="${k}" title="Borrar este PC y sus mediciones">Borrar</button></div><div class="tc">`;
+    if(pc.tipo!=='piso'){ h+=`<div class="gh"><span></span><span>+0,30</span><span>+1,20</span><span>+1,80</span><span></span></div>`;
+      h+=`<div class="gr"><span>Dist.</span>${[0,1,2].map(x=>cdInp(k+'|m|'+x,(d.m||[])[x],'m')).join('')}${cdRes(cdGrupo(D,it,'m'),k+'|m')}</div>`;
+      h+=`<div class="gr un teo"><span>Teórica</span>${cdInp(k+'|teo',d.teo,'m')}<small>${cdMts(d.teo)!=null?'las distancias se comparan con esta medida':'opcional · vacía: se comparan con el promedio'}</small><span></span></div>`; }
+    h+=`<div class="gh"><span></span><span>P1</span><span>P2</span><span>P3</span><span></span></div>`;
+    ['p','c'].forEach(g=>{ h+=`<div class="gr"><span>${CD_GN[g]}</span>${[0,1,2].map(x=>cdInp(k+'|'+g+'|'+x,(d[g]||[])[x],'m')).join('')}${cdRes(cdGrupo(D,it,g),k+'|'+g)}</div>`; });
+    if(pc.tipo!=='piso') h+=`<div class="gr un"><span>Plomo</span>${cdInp(k+'|pl',d.pl,'mm')}<small>desplome en la regla de 2 m (0 = a plomo)</small>${cdRes(cdGrupo(D,it,'pl'),k+'|pl')}</div>`;
+    h+=`</div></div>`; });
+  h+=`<div class="sec">Escuadras</div>`;
+  if(!O.esq.length) h+=`<p class="ayu">No hay esquinas entre tabiques en este local.</p>`;
+  else h+=`<p class="ayu">Están todas las esquinas entre tabiques. Solo las que medís llevan letra y salen en el protocolo. Apertura (+) o cierre (−) a 1 m del vértice, en mm.</p>`;
+  O.esq.forEach(c=>{ const e2=D.esq[c]||{}, Lt=O.letra(c); h+=`<div class="esq${Lt?'':' sin'}${CDV.foco==='e'+c?' foco':''}" data-c="${c}"><b>${Lt||'·'}</b>${cdInp('e|'+c,e2.v,'mm')}<small>${cdEsc(O.esqTabs(c))}</small>${cdRes(cdEsqR(D,c),'e|'+c)}</div>`; });
+  h+=`<div class="sec">Observaciones</div><textarea data-f="obs" placeholder="Retrabajos, criterios, PC agregados">${cdEsc(D.obs||'')}</textarea>`;
+  h+=`<p class="ayu">${CLON?'En la prueba, los datos quedan guardados en este equipo.':'Los datos se guardan en la app: se ven desde cualquier equipo.'}</p></div>`;
+  const sc=cdp.querySelector('.bd'), st=sc?sc.scrollTop:0; cdp.innerHTML=h; const sc2=cdp.querySelector('.bd'); if(sc2) sc2.scrollTop=st;
+  if(!cdp._ev){ cdp._ev=true; cdEventosPanel(cdp); } }
+function cdRefrescar(){ const {G,D}=CDV, O=cdOrden(G,D), by={}, cdp=CDV.root.querySelector('#cdp'); O.lista.forEach(it=>{ by[it.pc.id]=it; });
+  cdp.querySelectorAll('.rs[data-r]').forEach(x=>{ const o=x.dataset.r, a=o.split('|'); let r=null; if(a[0]==='e') r=cdEsqR(D,+a[1]); else if(by[a[0]]) r=cdGrupo(D,by[a[0]],a[1]); x.innerHTML=cdResTxt(r,o); });
+  cdp.querySelectorAll('span[data-pe]').forEach(x=>{ const it=by[x.dataset.pe]; x.innerHTML=it?cdChip(cdPcEst(D,it),false,'','Estado del PC'):''; });
+  cdp.querySelectorAll('.esq[data-c]').forEach(r=>{ const c=+r.dataset.c, Lt=O.letra(c); r.querySelector('b').textContent=Lt||'·'; r.classList.toggle('sin',!Lt); });
+  const el=cdp.querySelector('#cdel'); if(el) el.innerHTML=cdChip(cdEstado(G,D),!!D.est,'local','Estado del local. Tocar para corregirlo a mano');
+  cdDibujar(); }
+function cdEventosPanel(cdp){
+  cdp.addEventListener('click',ev=>{ const t=ev.target, g=s=>t.closest(s);
+    if(g('[data-cdcerrar]')){ cdCerrarVista(); return; }
+    if(g('[data-cdmodo]')){ CDV.modo=CDV.modo?null:'pc'; CDV.prev=null; cdArmar(); cdDibujar(); return; }
+    if(g('[data-cdprot]')){ cdProtocolo(); return; }
+    const ch=g('.cdes[data-o]'); if(ch){ ev.stopPropagation(); const D=CDV.D, o=ch.dataset.o, nx=v=>v==='APROBADO'?'RECHAZADO':v==='RECHAZADO'?undefined:'APROBADO';
+      if(o==='local') D.est=nx(D.est); else { const a=o.split('|'); if(a[0]==='e'){ const e=D.esq[a[1]]=D.esq[a[1]]||{}; e.o=nx(e.o); } else { const d=D.pc[a[0]]=D.pc[a[0]]||{}; d.o=d.o||{}; d.o[a[1]]=nx(d.o[a[1]]); } }
+      cdGuardar(); cdRefrescar(); return; }
+    const del=g('[data-del]'); if(del){ const k=del.dataset.del; CDV.D.pcs=CDV.D.pcs.filter(p=>p.id!==k); delete CDV.D.pc[k]; if(CDV.foco===k) CDV.foco=null; cdGuardar(); cdArmar(); cdDibujar(); return; }
+    const th=g('.pcard > .th'); if(th&&!g('button')){ const k=th.parentNode.dataset.pc, ab=!CDV.abiertos[k]; CDV.abiertos[k]=ab; CDV.foco=ab?k:null; cdArmar(); cdDibujar(); return; } });
+  cdp.addEventListener('focusin',ev=>{ const r=ev.target.closest('.esq[data-c]'), p=ev.target.closest('.pcard'); const f=r?'e'+r.dataset.c:p?p.dataset.pc:null;
+    if(f&&f!==CDV.foco){ CDV.foco=f; cdp.querySelectorAll('.foco').forEach(x=>x.classList.remove('foco')); (r||p).classList.add('foco'); cdDibujar(); } });
+  cdp.addEventListener('input',ev=>{ const t=ev.target, D=CDV.D;
+    if(t.dataset.f){ D[t.dataset.f]=t.value; cdGuardar(); return; }
+    if(t.dataset.tol){ D.tol=D.tol||{}; D.tol[t.dataset.tol]=t.value; cdGuardarTol(Object.assign({},D.tol)); cdGuardar(); cdRefrescar(); return; }
+    const k=t.dataset.k; if(!k) return; const a=k.split('|');
+    if(a[0]==='e'){ D.esq[a[1]]=D.esq[a[1]]||{}; D.esq[a[1]].v=t.value; }
+    else if(a[1]==='pl'){ D.pc[a[0]]=D.pc[a[0]]||{}; D.pc[a[0]].pl=t.value; }
+    else if(a[1]==='teo'){ D.pc[a[0]]=D.pc[a[0]]||{}; D.pc[a[0]].teo=t.value; const sm=t.parentNode.querySelector('small'); if(sm) sm.textContent=cdMts(t.value)!=null?'las distancias se comparan con esta medida':'opcional · vacía: se comparan con el promedio'; }
+    else { const d=D.pc[a[0]]=D.pc[a[0]]||{}; d[a[1]]=d[a[1]]||['','','']; d[a[1]][+a[2]]=t.value; }
+    cdGuardar(); cdRefrescar(); }); }
+
+/* ---------- protocolo ---------- */
+/* qué elementos y qué tipos de medición van: desde tabiques se eligen tabiques (distancia, plomo y escuadras); desde cielorraso, el cielorraso (cielo) */
+function cdProtSel(){ const P=CDV.ps; if(P) return P; const tipo=CDV.ctx&&CDV.ctx.tipo==='CIELORRASO'?'CIELORRASO':'TABIQUE';
+  const partes=(CDV.partes||CDV.local.partes||[]).filter(p=>p.tipo===tipo).sort((a,b)=>(+a.indice||0)-(+b.indice||0));
+  const filas=cdFilas(CDV.G,CDV.D), conDato=new Set(); filas.forEach(f=>(f.ts||[]).forEach(T=>conDato.add(T)));
+  const els=partes.map(p=>({id:tipo==='TABIQUE'?'T'+p.indice:p.parte_id, T:tipo==='TABIQUE'?+p.indice:null, pid:p.parte_id, nom:tipo==='TABIQUE'?'T'+p.indice:(normEtq(p.etiqueta)||'Cielorraso')}));
+  const sel={}; els.forEach(e=>{ sel[e.id]=tipo==='TABIQUE'?conDato.has(e.T):true; }); if(tipo==='TABIQUE'&&!els.some(e=>sel[e.id])) els.forEach(e=>{ sel[e.id]=true; });
+  const tipos={}; CD_TIPOS.forEach(t=>{ tipos[t]=tipo==='TABIQUE'?['DISTANCIA','PLOMO','ESCUADRA'].indexOf(t)>=0:t==='CIELO'; });
+  return CDV.ps={tipo,els,sel,tipos,adj:true,bajar:false,ed:{}}; }
+function cdProtFilas(){ const S=cdProtSel(), Ts=new Set(S.els.filter(e=>S.sel[e.id]&&e.T!=null).map(e=>e.T));
+  return cdFilas(CDV.G,CDV.D).filter(f=>{ if(!S.tipos[f.tipo]) return false; if(S.tipo!=='TABIQUE') return true;
+    if(f.tipo==='PISO'||f.tipo==='CIELO') return f.piso||(f.ts||[]).some(T=>Ts.has(T));
+    return (f.ts||[]).some(T=>Ts.has(T)); }); }
+function cdProtElem(filas){ const S=cdProtSel();
+  if(S.ed.elem!=null) return S.ed.elem;
+  if(S.tipo==='TABIQUE'){ const Ts=new Set(S.els.filter(e=>S.sel[e.id]).map(e=>e.T)); const m=new Set(); filas.forEach(f=>(f.ts||[]).forEach(T=>{ if(Ts.has(T)) m.add(T); }));
+    const l=[...m].sort((a,b)=>a-b).map(T=>'T'+T); return l.length?'Tabiques '+l.join(', '):'Tabiques'; }
+  const l=S.els.filter(e=>S.sel[e.id]).map(e=>e.nom); return (l.length?l.join(', '):'Cielorraso').replace(/^CIELORRASO$/i,'Cielorraso'); }
+const cdProtEst=filas=>{ const S=cdProtSel(); if(S.ed.est) return S.ed.est; return cdJunta(filas.map(f=>f.r)); };
+const cdLoc=()=>{ const l=CDV.local; return l.numero+(l.nombre?' · '+l.nombre:''); };
+const cdFirma=()=>{ const S=cdProtSel(); return S.ed.firma!=null?S.ed.firma:((CDV.user&&CDV.user.nombre)||''); };
+function cdPe(k,v,ph){ return `<span class="pe" contenteditable="true" spellcheck="false" data-p="${k}" data-ph="${cdEsc(ph||'')}">${cdEsc(v||'')}</span>`; }
+function cdProtocolo(){ let P=document.getElementById('cdpv'); if(!P){ P=document.createElement('div'); P.id='cdpv'; document.body.appendChild(P); }
+  const S=cdProtSel(); CDV.pz=CDV.pz||0;
+  const elH=S.els.map(e=>`<label class="ck2"><input type="checkbox" data-pel="${cdEsc(e.id)}"${S.sel[e.id]?' checked':''}>${cdEsc(e.nom)}</label>`).join('');
+  const tiH=CD_TIPOS.map(t=>`<label class="ck2"><input type="checkbox" data-pti="${t}"${S.tipos[t]?' checked':''}>${t.charAt(0)+t.slice(1).toLowerCase()}</label>`).join('');
+  P.innerHTML=`<div class="pb"><b>Protocolo · ${cdEsc(cdLoc())}</b><span class="pz"><button data-pz="m" title="Alejar">−</button><span id="cdpvz"></span><button data-pz="p" title="Acercar">+</button><button data-pz="f">Ajustar</button></span><button data-pvx>Volver</button></div>
+    <div class="pop"><div><span class="t">${S.tipo==='TABIQUE'?'Tabiques':'Cielorraso'}</span>${elH}</div><div><span class="t">Mediciones</span>${tiH}</div>
+    <div class="gen"><label class="ck2"><input type="checkbox" data-padj${S.adj?' checked':''}>Adjuntar a la verificación geométrica</label><label class="ck2"><input type="checkbox" data-pbaj${S.bajar?' checked':''}>Bajar PDF</label><button class="pri" data-pgen>Generar</button></div></div>
+    <div class="pc" id="cdpvc"><div id="cdlam"></div></div><div class="pvayu">Tocá los textos sombreados para corregirlos; SI / NO cambia el estado. Las filas sin medición no salen.</div>`;
+  if(!P._ev){ P._ev=true;
+    P.addEventListener('click',ev=>{ const t=ev.target, g=s=>t.closest(s);
+      if(g('[data-pvx]')){ P.remove(); return; }
+      const z=g('[data-pz]'); if(z){ const k=z.dataset.pz; CDV.pz=k==='f'?0:(CDV.pz||CDV.pzFit||1)*(k==='p'?1.25:0.8); cdPvZoom(); return; }
+      const ck=g('.ck[data-ap]'); if(ck){ const v=ck.dataset.ap; S2().ed.est=S2().ed.est===v?undefined:v; cdPvArmar(); return; }
+      if(g('[data-pgen]')){ cdGenerar(); return; } });
+    P.addEventListener('change',ev=>{ const t=ev.target, S=S2();
+      if(t.dataset.pel!=null){ S.sel[t.dataset.pel]=t.checked; cdPvArmar(); return; }
+      if(t.dataset.pti!=null){ S.tipos[t.dataset.pti]=t.checked; cdPvArmar(); return; }
+      if(t.hasAttribute('data-padj')){ S.adj=t.checked; return; } if(t.hasAttribute('data-pbaj')){ S.bajar=t.checked; return; } });
+    P.addEventListener('input',ev=>{ const t=ev.target.closest('.pe'); if(!t) return; const k=t.dataset.p, v=t.textContent, S=S2(), D=CDV.D;
+      if(k==='obs'){ D.obs=v; cdGuardar(); } else if(k==='fecha'){ const iso=cdIso(v); if(iso){ D.fecha=iso; cdGuardar(); } } else if(k==='obra'||k==='num'){ D.prot[k]=v; cdGuardar(); } else S.ed[k]=v;
+      P.querySelectorAll('.pe[data-p="'+k+'"]').forEach(x=>{ if(x!==t) x.textContent=v; }); });
+    window.addEventListener('resize',()=>{ if(document.getElementById('cdpv')) cdPvZoom(); }); }
+  cdPvArmar(); }
+const S2=()=>cdProtSel();
+/* hoja A4 (en mm, igual que el PDF) */
+function cdPvArmar(){ const L=document.getElementById('cdlam'); if(!L) return; const S=cdProtSel(), D=CDV.D, l=CDV.local;
+  const filas=cdProtFilas(), e=cdProtEst(filas), loc=cdLoc(), W=186, H=273;
+  L.innerHTML=''; L.style.transform=''; L.style.width='fit-content';
+  const hoja=primera=>{ const h=document.createElement('div'); h.className='hoja pv'+(primera?'':' c'); h.style.width=W+'mm'; h.style.height=H+'mm';
+    h.innerHTML='<div class="pvlogo"><img src="logo_oys.png" alt="" onerror="this.style.display=\'none\'"></div><div class="pvtit">Control Dimensional de Locales</div>'+(primera?'':'<div class="pvsub"><span>'+cdEsc(loc)+'</span><span>'+cdEsc(cdHoy(D.fecha))+'</span></div>')+'<div class="pvcu"></div><div class="pvpie"></div>';
+    L.appendChild(h); return h; };
+  const h1=hoja(true), cu=h1.querySelector('.pvcu');
+  cu.innerHTML=`<div class="pvob"><b>${cdPe('obra',D.prot.obra||'Obra Bariloche')}</b><span>Fecha: ${cdPe('fecha',cdHoy(D.fecha),'dd/mm/aaaa')}</span></div>
+    <div class="pvband">${cdPe('num',D.prot.num||'Control 1')}</div>
+    <div class="pvf"><span class="l">Módulo</span><span>${cdEsc(l.modulo)}</span><span class="l">Nivel</span><span>${cdEsc(nNom(l.nivel))}</span></div>
+    <div class="pvf"><span class="l">Local / Sector</span><span class="w">${cdEsc(loc)}</span></div>
+    <div class="pvf"><span class="l">Elemento</span><span class="w">${cdPe('elem',cdProtElem(filas))}</span></div>
+    <div class="pvf"><span class="l">Tolerancias</span><span class="w">${cdTolTxt(S)}</span></div>
+    <div class="pvf"><span class="l">Observaciones</span><span class="w">${cdPe('obs',D.obs,'Sin observaciones')}</span></div>
+    <div class="pvap"><span class="l">Aprobado:</span><span class="ck" data-ap="APROBADO">SI <i>${e==='APROBADO'?'X':''}</i></span><span class="ck" data-ap="RECHAZADO">NO <i>${e==='RECHAZADO'?'X':''}</i></span>${e==='PROCESO'?'<small>en proceso</small>':!e?'<small>sin medir</small>':''}</div>
+    <div class="pvband">Plano: ${cdEsc(loc)} · ${cdEsc(nNom(l.nivel))}</div><div class="pvpl"></div>`;
+  const pl=cdPlanito(filas), box=cu.querySelector('.pvpl'); box.style.width=pl.wmm+'mm'; box.style.height=pl.hmm+'mm'; box.style.margin='0 auto 2mm'; box.innerHTML=pl.svg;
+  let cuerpo=cu, tb=null;
+  const tabla=()=>{ const d=document.createElement('div'); d.className='pvtab'; d.innerHTML='<table><thead><tr>'+CD_PCOLS.map(x=>'<th>'+cdEsc(x)+'</th>').join('')+'</tr></thead><tbody></tbody></table>'; cuerpo.appendChild(d); tb=d.querySelector('tbody'); };
+  const lleno=()=>cuerpo.scrollHeight>cuerpo.clientHeight+1;
+  // se arma fuera de pantalla para medir y repartir en hojas
+  const C=document.getElementById('cdpvc'); L.style.position='absolute'; L.style.left='-30000px';
+  tabla();
+  if(!filas.length) tb.innerHTML='<tr><td colspan="'+CD_PCOLS.length+'" style="color:#64748b">Sin mediciones para lo elegido</td></tr>';
+  filas.forEach((f,i)=>{ const tr=document.createElement('tr'); if(i===0||filas[i-1].pos!==f.pos) tr.className='g';
+    tr.innerHTML=[f.pos,f.par,f.tipo,f.v,f.h,f.teo,f.tol,f.med,f.dif].map(x=>'<td>'+cdEsc(x)+'</td>').join('')+'<td class="'+(f.est==='RECHAZADO'?'R':f.est==='APROBADO'?'A':'')+'">'+cdEsc(f.est)+'</td>';
+    tb.appendChild(tr); if(lleno()){ tb.removeChild(tr); const hj=hoja(false); cuerpo=hj.querySelector('.pvcu'); tabla(); tr.className='g'; tb.appendChild(tr); } });
+  const fi=document.createElement('div'); fi.className='pvfir'; fi.innerHTML='<div><span class="ln"></span><span>Firma</span></div><div><span class="nm">'+cdPe('firma',cdFirma(),'Nombre y apellido')+'</span><span>Aclaración</span></div>';
+  cuerpo.appendChild(fi); if(lleno()){ cuerpo.removeChild(fi); const hj=hoja(false); cuerpo=hj.querySelector('.pvcu'); cuerpo.appendChild(fi); }
+  const hs=L.querySelectorAll('.hoja.pv'); hs.forEach((h,i)=>{ h.querySelector('.pvpie').textContent='Control dimensional · '+loc+' · Hoja '+(i+1)+' de '+hs.length; });
+  L.style.position=''; L.style.left=''; cdPvZoom(); }
+function cdTolTxt(S){ const usa={DISTANCIA:'m',PISO:'p',CIELO:'c',PLOMO:'pl',ESCUADRA:'e'}; return CD_TOLK.filter(t=>CD_TIPOS.some(x=>S.tipos[x]&&usa[x]===t[0])).map(t=>{ const v=cdTolDe(CDV.D,t[0]); return t[1]+' '+(v==null?'—':'±'+cdF1(v)+' mm'); }).join(' · ')||'—'; }
+function cdPvZoom(){ const L=document.getElementById('cdlam'), C=document.getElementById('cdpvc'); if(!L||!C) return; const h=L.querySelector('.hoja'); L.style.transform='';
+  const w=L.offsetWidth, hh=h?h.offsetHeight+60:L.offsetHeight; CDV.pzFit=Math.max(0.2,Math.min(1.6,(C.clientWidth-30)/w,(C.clientHeight-20)/hh));
+  const z=CDV.pz||CDV.pzFit, Hh=L.offsetHeight; L.style.transformOrigin='0 0'; L.style.transform='scale('+z.toFixed(3)+')';
+  L.style.marginLeft=Math.max(0,(C.clientWidth-w*z)/2)+'px'; L.style.marginRight=(w*z-w)+'px'; L.style.marginBottom=(Hh*z-Hh)+'px'; const zz=document.getElementById('cdpvz'); if(zz) zz.textContent=Math.round(z*100)+'%'; }
+/* planito: el local con sus tabiques, los PC de las filas que salen y las escuadras medidas; escala redonda que entre en el ancho de la hoja */
+function cdPlanito(filas){ const G=CDV.G, [x0,y0,x1,y1]=G.bb, m=0.9, bw=x1-x0+2*m, bh=y1-y0+2*m, W=186; let PH=92;
+  const es=Math.max(20,Math.ceil(Math.max(bw*1000/W,bh*1000/PH)/5)*5); PH=Math.min(PH,bh*1000/es+2); const PW=Math.min(W,bw*1000/es+24);
+  const vw=PW*es/1000, vh=PH*es/1000, vb=[(x0+x1)/2-vw/2,(y0+y1)/2-vh/2,vw,vh];
+  const soloPc=[...new Set(filas.filter(f=>f.pcid).map(f=>f.pcid))];
+  const r=cdSvg(G,CDV.D,{vb,k:es/1000*0.26,prot:true,soloPc});
+  return {wmm:+PW.toFixed(1),hmm:+PH.toFixed(1),es,svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb.map(v=>v.toFixed(3)).join(' ')}" width="100%" height="100%" preserveAspectRatio="xMidYMid meet">${r.html}</svg>`}; }
+/* el planito pasado a imagen para el PDF */
+function cdSvgPng(svg,wmm,hmm){ return new Promise(res=>{ const px=8; const img=new Image(); const s=svg.replace('width="100%" height="100%"','width="'+Math.round(wmm*px)+'" height="'+Math.round(hmm*px)+'"');
+  img.onload=()=>{ const cv=document.createElement('canvas'); cv.width=Math.round(wmm*px); cv.height=Math.round(hmm*px); const g=cv.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,cv.width,cv.height); g.drawImage(img,0,0,cv.width,cv.height);
+    cv.toBlob(b=>{ if(!b) return res(null); b.arrayBuffer().then(ab=>res(new Uint8Array(ab))); },'image/png'); };
+  img.onerror=()=>res(null); img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s); }); }
+/* PDF dibujado con pdf-lib (igual a la vista previa) */
+async function cdPdf(){ const Lb=await cargarPdfLib(); if(!Lb) throw new Error('No se cargó la librería de PDF.'); const {PDFDocument,StandardFonts,rgb}=Lb;
+  const S=cdProtSel(), D=CDV.D, l=CDV.local, filas=cdProtFilas(), e=cdProtEst(filas), loc=cdLoc();
+  const pdf=await PDFDocument.create(), fR=await pdf.embedFont(StandardFonts.Helvetica), fB=await pdf.embedFont(StandardFonts.HelveticaBold);
+  const mm=v=>v*72/25.4, A4=[mm(210),mm(297)], MX=mm(12), MY=mm(12), W=A4[0]-2*MX, NE=rgb(0.12,0.16,0.22), GR=rgb(0.42,0.45,0.5), GRIS=rgb(0.9,0.91,0.92), OSC=rgb(0.22,0.25,0.32);
+  const logoB=await rpLogo('logo_oys.png'); const logo=logoB?await pdf.embedPng(logoB):null;
+  const tx=(pg,s,x,y,o)=>{ o=o||{}; const t=rpTx(s); const f=o.b?fB:fR, sz=o.size||8.8; let xx=x; if(o.al==='c') xx=x-f.widthOfTextAtSize(t,sz)/2; if(o.al==='r') xx=x-f.widthOfTextAtSize(t,sz); pg.drawText(t,{x:xx,y,size:sz,font:f,color:o.c||NE}); };
+  const wrap=(s,size,font,w)=>{ const ws=rpTx(s).split(/\s+/); const out=[]; let ln=''; ws.forEach(x=>{ const t=ln?ln+' '+x:x; if(font.widthOfTextAtSize(t,size)>w&&ln){ out.push(ln); ln=x; } else ln=t; }); if(ln) out.push(ln); return out.length?out:['']; };
+  const pages=[]; const top=A4[1]-MY;
+  const hoja=primera=>{ const pg=pdf.addPage(A4); pages.push(pg);
+    if(logo){ const h=mm(13); pg.drawImage(logo,{x:A4[0]-MX-logo.width*h/logo.height,y:top-h,width:logo.width*h/logo.height,height:h}); }
+    const yt=top-mm(17)-mm(7.5); pg.drawRectangle({x:MX,y:yt,width:W,height:mm(7.5),color:GRIS,borderColor:OSC,borderWidth:1}); tx(pg,'Control Dimensional de Locales',MX+mm(2.5),yt+mm(2.2),{b:true,size:12});
+    let y=yt-mm(3);
+    if(!primera){ tx(pg,loc,MX,y-mm(3),{b:true,size:9}); tx(pg,cdHoy(D.fecha),A4[0]-MX,y-mm(3),{b:true,size:9,al:'r'}); pg.drawLine({start:{x:MX,y:y-mm(4.5)},end:{x:A4[0]-MX,y:y-mm(4.5)},thickness:0.7,color:OSC}); y-=mm(8); }
+    return {pg,y}; };
+  let {pg,y}=hoja(true);
+  // obra y fecha
+  y-=mm(6); tx(pg,D.prot.obra||'Obra Bariloche',MX,y,{b:true,size:12.5}); pg.drawLine({start:{x:MX,y:y-3},end:{x:MX+mm(70),y:y-3},thickness:0.85,color:OSC});
+  tx(pg,'Fecha: '+cdHoy(D.fecha),A4[0]-MX-mm(60),y,{size:9}); pg.drawLine({start:{x:A4[0]-MX-mm(60),y:y-3},end:{x:A4[0]-MX,y:y-3},thickness:0.85,color:OSC});
+  const banda=t=>{ y-=mm(9); pg.drawRectangle({x:MX,y,width:W,height:mm(6),color:GRIS,borderColor:OSC,borderWidth:1}); tx(pg,t,MX+mm(2.5),y+mm(1.8),{b:true,size:9.5}); };
+  banda(D.prot.num||'Control 1');
+  const campo=(pares)=>{ const ls=pares.map(p=>wrap(p[1],8.8,fR,(p[2]||W-mm(34)))); const n=Math.max(...ls.map(x=>x.length)); y-=mm(2)+n*mm(4.2);
+    let x=MX; pares.forEach((p,i)=>{ tx(pg,p[0],x,y+(n-1)*mm(4.2),{b:true,size:8.8}); ls[i].forEach((ln,j)=>tx(pg,ln,x+mm(34),y+(n-1-j)*mm(4.2),{size:8.8})); x+=mm(34)+(p[2]||0)+mm(6); });
+    pg.drawLine({start:{x:MX,y:y-mm(1.2)},end:{x:A4[0]-MX,y:y-mm(1.2)},thickness:0.6,color:GR}); };
+  y-=mm(2); campo([['Módulo',String(l.modulo),mm(50)],['Nivel',nNom(l.nivel),mm(50)]]);
+  campo([['Local / Sector',loc]]); campo([['Elemento',cdProtElem(filas)]]); campo([['Tolerancias',cdTolTxt(S)]]); campo([['Observaciones',D.obs||'Sin observaciones']]);
+  y-=mm(7); tx(pg,'Aprobado:',MX,y,{b:true,size:9});
+  const ck=(x,t,on)=>{ tx(pg,t,x,y,{size:9}); pg.drawRectangle({x:x+mm(6),y:y-mm(1),width:mm(6),height:mm(4.6),borderColor:OSC,borderWidth:0.85}); if(on) tx(pg,'X',x+mm(9),y,{b:true,size:9,al:'c'}); };
+  ck(MX+mm(34),'SI',e==='APROBADO'); ck(MX+mm(52),'NO',e==='RECHAZADO'); if(e==='PROCESO'||!e) tx(pg,e?'en proceso':'sin medir',MX+mm(72),y,{size:8,c:GR});
+  banda('Plano: '+loc+' · '+nNom(l.nivel));
+  const pl=cdPlanito(filas), png=await cdSvgPng(pl.svg,pl.wmm,pl.hmm);
+  y-=mm(1.5)+mm(pl.hmm); const px=MX+(W-mm(pl.wmm))/2; pg.drawRectangle({x:px,y,width:mm(pl.wmm),height:mm(pl.hmm),borderColor:OSC,borderWidth:0.85});
+  if(png){ const im=await pdf.embedPng(png); pg.drawImage(im,{x:px,y,width:mm(pl.wmm),height:mm(pl.hmm)}); }
+  tx(pg,'Esc. 1:'+pl.es,px+mm(pl.wmm)-2,y+3,{size:6.5,c:GR,al:'r'});
+  // planilla
+  const cw=[11,22,21,15,15,19,20,20,20,25].map(v=>mm(v)), tot=cw.reduce((a,b)=>a+b,0), sc=W/tot; for(let i=0;i<cw.length;i++) cw[i]*=sc;
+  const rh=mm(4.2), piso=MY+mm(9);
+  const cab=()=>{ y-=mm(3)+mm(5.5); pg.drawRectangle({x:MX,y,width:W,height:mm(5.5),color:OSC}); let x=MX; CD_PCOLS.forEach((c,i)=>{ tx(pg,c,x+cw[i]/2,y+mm(1.8),{b:true,size:6.8,c:rgb(1,1,1),al:'c'}); x+=cw[i]; }); };
+  cab();
+  if(!filas.length){ y-=rh; tx(pg,'Sin mediciones para lo elegido',MX+W/2,y+mm(1.2),{size:7.5,c:GR,al:'c'}); }
+  filas.forEach((f,i)=>{ if(y-rh<piso+mm(2)){ ({pg,y}=hoja(false)); cab(); }
+    const g=i===0||filas[i-1].pos!==f.pos; y-=rh;
+    if(g) pg.drawLine({start:{x:MX,y:y+rh},end:{x:A4[0]-MX,y:y+rh},thickness:0.85,color:rgb(0.61,0.64,0.69)});
+    pg.drawLine({start:{x:MX,y},end:{x:A4[0]-MX,y},thickness:0.5,color:GRIS});
+    let x=MX; [f.pos,f.par,f.tipo,f.v,f.h,f.teo,f.tol,f.med,f.dif,f.est].forEach((v,j)=>{ const col=j===9?(f.est==='RECHAZADO'?rgb(0.75,0.07,0.24):f.est==='APROBADO'?rgb(0.08,0.5,0.24):NE):NE;
+      tx(pg,v,x+cw[j]/2,y+mm(1.3),{size:7,b:j===9&&(f.est==='RECHAZADO'||f.est==='APROBADO'),c:col,al:'c'}); x+=cw[j]; }); });
+  // firma (una sola, de quien hizo el control)
+  if(y-mm(24)<piso){ ({pg,y}=hoja(false)); }
+  const fx=A4[0]-MX-mm(70); y-=mm(14); pg.drawLine({start:{x:fx,y},end:{x:A4[0]-MX,y},thickness:0.85,color:NE}); tx(pg,'Firma',fx,y-mm(3.5),{size:8,c:OSC});
+  y-=mm(10); tx(pg,cdFirma(),fx,y+1.5,{size:9}); pg.drawLine({start:{x:fx,y:y-1},end:{x:A4[0]-MX,y:y-1},thickness:0.85,color:NE}); tx(pg,'Aclaración',fx,y-mm(4.5),{size:8,c:OSC});
+  pages.forEach((p,i)=>{ p.drawLine({start:{x:MX,y:MY+mm(4)},end:{x:A4[0]-MX,y:MY+mm(4)},thickness:0.5,color:rgb(0.8,0.84,0.88)}); tx(p,'Control dimensional · '+loc+' · Hoja '+(i+1)+' de '+pages.length,A4[0]-MX,MY+mm(1),{size:6.8,c:GR,al:'r'}); });
+  pdf.setTitle('Control dimensional '+l.numero); pdf.setAuthor(cdFirma()||'');
+  return await pdf.save(); }
+/* generar: adjuntar a la verificación geométrica (de los elementos elegidos) y/o bajar; el estado del ítem no se toca */
+async function cdGenerar(){ const S=cdProtSel(); if(!S.adj&&!S.bajar){ cdAviso('Elegí adjuntar y/o bajar el PDF'); return; }
+  const b=document.querySelector('#cdpv [data-pgen]'); if(b){ b.disabled=true; b.textContent='Generando…'; }
+  try{ const bytes=await cdPdf(); const l=CDV.local, tipoAb=S.tipo==='TABIQUE'?'TAB':'CIE';
+    const nombre='Control dimensional_'+l.modulo+'-'+l.nivel+'_'+l.numero+'_'+tipoAb+'_'+(CDV.D.fecha||'')+'.pdf';
+    if(S.adj){ const cx=CDV.ctx||{}, iref=(cx.items||[])[0]; if(!iref||!CDV.adjOps) throw new Error('No encuentro el ítem de la verificación geométrica.');
+      const file=new File([bytes],nombre,{type:'application/pdf'}), por=(CDV.user&&CDV.user.nombre)||'';
+      const dest=S.tipo==='TABIQUE'?['TAB']:S.els.filter(e=>S.sel[e.id]).map(e=>e.pid);
+      for(const el of dest) await CDV.adjOps.agregarDoc({el,ref:cx.ref,rubro:cx.rubro||'Drywall',cat:'Verificación geométrica',item:iref+'¦'+el,file,carpeta:V2_RAIZ+'/Control Dimensional',tipo:S.tipo,por});
+      cdAviso('Protocolo adjuntado a la verificación geométrica'+(dest.length>1?' ('+dest.length+')':'')); }
+    if(S.bajar) rpBajar(bytes,nombre);
+    if(CDV.onAdj) CDV.onAdj(); }
+  catch(err){ alert('No se pudo generar el protocolo: '+(err&&err.message||err)); }
+  if(b){ b.disabled=false; b.textContent='Generar'; } }
+
+function FichaV2({draft,mutar,editable,user,local,filtro,adj,adjOps,orden,onInforme,vista,onCDim}){
   const ref=useRef(null);
   const comCtx=React.useContext(ComCtx);
   const ui=useRef({vista:vista||"porT",excep:new Set(),modo:"normal",panel:null,verTodo:false,etTab:null,pasoSel:null,resumen:null,resTag:"",undo:null,imgPend:null});
-  const props={draft,mutar,editable,user,local,filtro,adj,adjOps,comCtx,onInforme};
+  const props={draft,mutar,editable,user,local,filtro,adj,adjOps,comCtx,onInforme,onCDim};
   const pRef=useRef(props); pRef.current=props;
   const [tick,setTick]=useState(0);
   const redraw=()=>setTick(t=>t+1);
@@ -3977,8 +4544,11 @@ function v2render(root,P,U){
             hs+=`<div class="subtareas">`;
             const grupos=[]; hojas.forEach(x=>{ let g=grupos.find(y=>y.sr===x.sr); if(!g){g={sr:x.sr,list:[]};grupos.push(g);} g.list.push(x); });
             const item=x=>{ const iref=v2refI(et,S.nombre,R.nombre,letraF,x.sr,x.n); let chip="";
-              if(x.req){ const d=docDe(iref+"¦"+v2aid(el.id)); const ctx=encodeURIComponent(JSON.stringify({ref:rref,el:el.id,rubro:R.nombre,items:[iref],pre:iref,pid:fila.partes[0].parte_id}));
-                chip=d?`<a class="reqdoc ok" href="${d.url}" download="${v2esc(d.name)}" data-tip="Ver el documento (para cambiarlo: el clip del rubro)">${V2_CLIP} ${v2esc(d.name)}</a>`:`<button class="reqdoc falta" data-panel="doc" data-ctx="${ctx}">${V2_CLIP} Requiere documento</button>`; }
+              const esCD=/verificaci[oó]n geom[eé]trica/i.test(x.n)&&(el.tipo==="TABIQUE"||el.tipo==="CIELORRASO")&&P.onCDim;
+              if(x.req||esCD){ const d=docDe(iref+"¦"+v2aid(el.id)); const ctx=encodeURIComponent(JSON.stringify({ref:rref,el:el.id,rubro:R.nombre,items:[iref],pre:iref,pid:fila.partes[0].parte_id,tipo:el.tipo}));
+                // verificación geométrica: en vez de adjuntar, se genera el protocolo del control dimensional (que se adjunta solo)
+                if(esCD) chip=(d?`<a class="reqdoc ok" href="${d.url}" download="${v2esc(d.name)}" data-tip="Ver el protocolo">${V2_CLIP} ${v2esc(d.name)}</a>`:"")+`<button class="reqdoc cdim" data-cdim="${ctx}" data-tip="Abrir el control dimensional del local y generar el protocolo">📐 Generar protocolo</button>`;
+                else chip=d?`<a class="reqdoc ok" href="${d.url}" download="${v2esc(d.name)}" data-tip="Ver el documento (para cambiarlo: el clip del rubro)">${V2_CLIP} ${v2esc(d.name)}</a>`:`<button class="reqdoc falta" data-panel="doc" data-ctx="${ctx}">${V2_CLIP} Requiere documento</button>`; }
               const docInfo=x.req?{doc:!!docDe(iref+"¦"+v2aid(el.id)),ref:rref,el:el.id,rubro:R.nombre,items:[iref],pre:iref,pid:fila.partes[0].parte_id,key:x.key}:null;
               return `<div class="sub"><span class="sub-n"><span class="sub-l"><span class="nm">${v2esc(x.n)}</span>${chip}${qc([x.meta()])}</span></span><span class="icos">${ico("com",iref,{el:el.id,pid:fila.partes[0].parte_id})}</span>${sel([x],1,null,docInfo)}${panelHtml(iref+"¦"+el.id)}</div>`; };
             grupos.forEach(g=>{
@@ -4535,6 +5105,7 @@ function v2click(e,P,U,redraw,root){
   const rt=g("[data-rtag]"); if(rt){ U.resTag=rt.dataset.rtag; redraw(); return; }
   if(g("select,input,textarea,label.filebtn")) return;
   if(t.id==="v2undo"||g("#v2undo")){ if(U.undo){ v2deshacer(P,U.undo); U.undo=null; } U.toast=null; redraw(); return; }
+  const cdb=g("[data-cdim]"); if(cdb){ if(P.onCDim) P.onCDim(JSON.parse(decodeURIComponent(cdb.dataset.cdim))); return; }
   const nd=g("[data-needdoc]"); if(nd){ const d=JSON.parse(decodeURIComponent(nd.dataset.needdoc)); U.panel={tipo:"doc",key:d.ref+"¦"+d.el,ctx:d,auto:d.key}; v2setOpen(U,"r¦"+d.el+"¦"+d.ref,true); redraw(); return; }
   const eb=g(".ebt[data-est]"); if(eb){ const keys=JSON.parse(decodeURIComponent(eb.dataset.keys));
     keys.forEach(k=>{ const h=U.hojas[k]; if(h&&h.req){ const [elId,et,sub,rub,fila]=k.split("¦"); const el=(U.els||[]).find(x=>x.id===elId);
@@ -4976,7 +5547,7 @@ function LocalDetail({local,data,user,onClose,onSaved,initialParte,foco,vecinos,
           {/* compu apaisada (ventana ancha): el plano del local va al costado y queda fijo mientras se recorre la ficha */}
           <div className={MATRIZ_V2&&!edit?"lv-split":""}>
           <div className={"lv-plan"+(esCelL?(verPlanCel?" celfijo":" celoff"):"")}><LocalPlan local={localP} draft={draftP} area={area} dims={dims} zoom={lpZoom} setZoom={setLpZoom} onParte={abrirParte} centro={lpCentro} fg={MATRIZ_V2?fgL:null}/></div>
-          {MATRIZ_V2 && !edit && <div className="lv-ficha"><FichaV2 draft={draft} mutar={mutar} editable={editable} user={user} local={local} filtro={fgL} adj={adjL} adjOps={adjOps} orden={ordenV2} onInforme={generarInforme} vista={vistaT}/></div>}
+          {MATRIZ_V2 && !edit && <div className="lv-ficha"><FichaV2 draft={draft} mutar={mutar} editable={editable} user={user} local={local} filtro={fgL} adj={adjL} adjOps={adjOps} orden={ordenV2} onInforme={generarInforme} vista={vistaT} onCDim={ctx=>cdAbrirVista({local,data,user,ctx,adjOps,partes:draft.partes})}/></div>}
           </div>
           {!(MATRIZ_V2 && !edit) && fgL && !partes.some(pt=>hojasFiltradas(pt,fgL)!==null) && <div className="cvacio" style={{padding:"10px 4px"}}>Este local no tiene nada que coincida con el filtro. Tocá <b>Ver todo</b> para ver el local completo.</div>}
           {!(MATRIZ_V2 && !edit) && partes.map(pt=>{
