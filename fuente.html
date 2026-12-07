@@ -4189,15 +4189,19 @@ function cdSvg(G,D,o){ o=o||{}; const O=cdOrden(G,D), [x0,y0,x1,y1]=G.bb, m=o.ma
     if(vs.length){ let ang=Math.atan2(dy,dx)*180/Math.PI; if(ang>90) ang-=180; if(ang<-90) ang+=180; h+=txt(pc.p[0]+dx/2,pc.p[1]+dy/2,10,col,vs.map(cdF3).join(' · '),ang,' dy="-0.7em"'); } });
   // escuadras: todas a la vista; con letra solo las medidas
   O.esq.forEach(c=>{ const e=O.esqP(c), Lt=O.letra(c), foco=o.foco==='e'+c; if(o.prot&&!O.medida(c)) return;
-    const n=e.n, t=G.tab[e.i], u=t?[(t.b[0]-t.a[0])/t.L,(t.b[1]-t.a[1])/t.L]:[-n[1],n[0]], P=(a,b)=>[e.p[0]+u[0]*a+n[0]*b,e.p[1]+u[1]*a+n[1]*b], f=q=>q[0].toFixed(3)+','+q[1].toFixed(3);
-    const est=(cdEsqR(D,c)||{}).est, col='#db2777', A=o.prot?.42:.26, q=o.prot?.12:.08;
-    if(foco) h+=`<circle cx="${f(P(A*.4,A*.4)).split(',')[0]}" cy="${f(P(A*.4,A*.4)).split(',')[1]}" r=".3" fill="rgba(219,39,119,.15)"/>`;
-    // ángulo recto: dos brazos y el cuadradito del vértice, apoyado en la pared
-    h+=`<path d="M${f(P(A,0.02))}L${f(P(0,0.02))}L${f(P(0,A+0.02))}M${f(P(q,0.02))}L${f(P(q,q+0.02))}L${f(P(0,q+0.02))}" fill="none" stroke="${col}" stroke-width="${sw(foco?2.6:1.7)}" stroke-linecap="round" stroke-linejoin="round"/>`;
-    if(est==='APROBADO'){ h+=`<path d="M${f(((c0,k)=>[c0[0]-.13*k,c0[1]])(P(A*.78,A*.8),A/.42))}L${f(((c0,k)=>[c0[0]-.04*k,c0[1]+.09*k])(P(A*.78,A*.8),A/.42))}L${f(((c0,k)=>[c0[0]+.14*k,c0[1]-.12*k])(P(A*.78,A*.8),A/.42))}" fill="none" stroke="#15a34a" stroke-width="${sw(2.4)}" stroke-linecap="round" stroke-linejoin="round"/>`; }
-    else if(est==='RECHAZADO'){ h+=`<path d="M${f(P(A*.55,A*.55))}L${f(P(A*1.05,A*1.05))}M${f(P(A*1.05,A*.55))}L${f(P(A*.55,A*1.05))}" fill="none" stroke="#e11d48" stroke-width="${sw(2.4)}" stroke-linecap="round"/>`; }
-    const lp=P(-0.16,A*.75); h+=txt(lp[0],lp[1],12,col,Lt); });
-  if(o.prev&&o.prev.tipo==='esq'){ const c=o.prev; h+=`<circle cx="${(c.p[0]+c.n[0]*.12).toFixed(3)}" cy="${(c.p[1]+c.n[1]*.12).toFixed(3)}" r=".12" fill="#e8892c" opacity=".8"/>`; }
+    if(!e.d1) return; const d1=e.d1, d2=e.d2, sg=e.conv?1:-1, A=o.prot?.34:.24, q=o.prot?.09:.06, off=.07, col='#db2777';
+    // el símbolo va un toque separado de las paredes, del lado del local, con los brazos a lo largo de las dos paredes que marca
+    const c0=[e.p[0]+sg*(d1[0]+d2[0])*off,e.p[1]+sg*(d1[1]+d2[1])*off];
+    const P=(a,b)=>[c0[0]+d1[0]*a+d2[0]*b,c0[1]+d1[1]*a+d2[1]*b], f=v=>v[0].toFixed(3)+','+v[1].toFixed(3);
+    const est=(cdEsqR(D,c)||{}).est;
+    if(foco) h+=`<circle cx="${e.p[0]}" cy="${e.p[1]}" r=".34" fill="rgba(219,39,119,.14)"/>`;
+    h+=`<path d="M${f(P(A,0))}L${f(P(0,0))}L${f(P(0,A))}M${f(P(q,0))}L${f(P(q,q))}L${f(P(0,q))}" fill="none" stroke="${col}" stroke-width="${sw(foco?2.6:1.8)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    // tilde o cruz: del lado del local, al lado del símbolo
+    const m=[(d1[0]+d2[0]),(d1[1]+d2[1])], mc=sg>0?P(A*.62,A*.62):[c0[0]-m[0]*A*.45,c0[1]-m[1]*A*.45], k=A/.42;
+    if(est==='APROBADO') h+=`<path d="M${f([mc[0]-.13*k,mc[1]])}L${f([mc[0]-.04*k,mc[1]+.09*k])}L${f([mc[0]+.14*k,mc[1]-.12*k])}" fill="none" stroke="#15a34a" stroke-width="${sw(2.4)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    else if(est==='RECHAZADO') h+=`<path d="M${f([mc[0]-.1*k,mc[1]-.1*k])}L${f([mc[0]+.1*k,mc[1]+.1*k])}M${f([mc[0]+.1*k,mc[1]-.1*k])}L${f([mc[0]-.1*k,mc[1]+.1*k])}" fill="none" stroke="#e11d48" stroke-width="${sw(2.4)}" stroke-linecap="round"/>`;
+    const lp=sg>0?P(A*1.25,-0.04):[c0[0]-m[0]*A*.95-d2[0]*A*.3,c0[1]-m[1]*A*.95-d2[1]*A*.3]; h+=txt(lp[0],lp[1],12,col,Lt); });
+  if(o.prev&&o.prev.tipo==='esq'){ const c=o.prev; h+=`<circle cx="${c.p[0]}" cy="${c.p[1]}" r=".16" fill="#e8892c" opacity=".55"/>`; }
   else if(o.prev){ const c=o.prev; if(c.tipo==='piso') h+=`<circle cx="${c.p[0]}" cy="${c.p[1]}" r=".12" fill="#e8892c" opacity=".8"/>`; else h+=`<line x1="${c.p[0]}" y1="${c.p[1]}" x2="${c.q[0]}" y2="${c.q[1]}" stroke="#e8892c" stroke-width="${sw(2)}"/>`; }
   return {vb,html:h}; }
 
@@ -4210,6 +4214,8 @@ async function cdAbrirVista(o){   // o: {local,data,user,ctx,adjOps,partes}
   const G=cdGeo(o.local,o.data); const D=await cdCargar(o.local.local_id);
   if(!G.error&&!D.esqs){ D.esqs=[]; Object.keys(D.esq||{}).forEach(k=>{ const v=D.esq[k]; if(/^\d+$/.test(k)){ const e=G.esq[+k];
       if(e&&v&&(cdNum(v.v)!=null||v.o)){ const id='E'+k; D.esqs.push({id,T:e.ts[0],T2:e.ts[1]!=null?e.ts[1]:null,p:e.p,n:e.d,s:null}); D.esq[id]=v; } delete D.esq[k]; } }); }
+  if(!G.error&&D.esqs) D.esqs=D.esqs.map(e=>{ if(e.d1) return e; let bc=null, bd=1e9; G.esq.forEach((q,c)=>{ if(!q.ang) return; const d=Math.hypot(e.p[0]-q.p[0],e.p[1]-q.p[1]); if(d<bd){ bd=d; bc=c; } });
+    const q=bc!=null&&cdEsqDe(G,bc); return q?Object.assign({},e,q,{s:e.s}):null; }).filter(Boolean);
   CDV=Object.assign({root,G,D,modo:null,foco:null,abiertos:{},prev:null,vb:null,hist:[],snapK:null,snapT:0},o);
   if(G.error){ root.innerHTML=`<div class="cdx-cargando">${cdEsc(G.error)} <button class="b" data-cdcerrar>Cerrar</button></div>`; root.querySelector('[data-cdcerrar]').onclick=cdCerrarVista; return; }
   root.innerHTML=`<div class="cdx-plano"><svg id="cdsvg" xmlns="http://www.w3.org/2000/svg"></svg><div class="cdx-zoom"><button data-z="1.25" title="Acercar">+</button><button data-z="0.8" title="Alejar">−</button><button data-z="0" title="Ver el local entero">⤢</button></div></div><div id="cdp"></div>`;
@@ -4236,12 +4242,19 @@ function cdCand(x,y){ const G=CDV.G; let best=null;
   const t=G.tab[best.i], tt=Math.max(0.05,Math.min(t.L-0.05,Math.round(best.t/0.05)*0.05)), u=[(t.b[0]-t.a[0])/t.L,(t.b[1]-t.a[1])/t.L], p=[t.a[0]+u[0]*tt,t.a[1]+u[1]*tt];
   const s=cdRayo(p,t.n,G.PP); if(s==null) return null;
   return {tipo:'tab',i:best.i,T:t.T,t:+tt.toFixed(3),p:[+p[0].toFixed(3),+p[1].toFixed(3)],q:[+(p[0]+t.n[0]*s).toFixed(3),+(p[1]+t.n[1]*s).toFixed(3)],luz:+s.toFixed(3)}; }
-function cdCandEsq(x,y){ const G=CDV.G; let best=null;
-  G.tab.forEach((t,i)=>{ const r=cdDSeg(x,y,t.a,t.b); if(r.d<=0.45&&(!best||r.d<best.d)) best={i,d:r.d,t:r.t*t.L}; }); if(!best) return null;
-  const t=G.tab[best.i], tt=Math.max(0,Math.min(t.L,Math.round(best.t/0.05)*0.05)), u=[(t.b[0]-t.a[0])/t.L,(t.b[1]-t.a[1])/t.L], p=[t.a[0]+u[0]*tt,t.a[1]+u[1]*tt];
-  // si cae junto a otro tabique (en la esquina), queda asociada a los dos
-  let T2=null, bd=0.25; G.tab.forEach(o=>{ if(o.T===t.T) return; const d=cdDSeg(p[0],p[1],o.a,o.b).d; if(d<bd){ bd=d; T2=o.T; } });
-  return {tipo:'esq',i:best.i,T:t.T,T2,p:[+p[0].toFixed(3),+p[1].toFixed(3)],n:t.n.map(v=>+v.toFixed(4)),s:best.i*1000+tt}; }
+/* escuadra: va en una esquina (donde dos tramos de pared forman ángulo); se toma la más cercana al toque.
+   d1 y d2: las direcciones de las dos paredes saliendo del vértice; conv: la esquina abre hacia el local (rincón) o es un canto que sobresale */
+function cdEsqDe(G,c){ const e=G.esq[c]; if(!e) return null; let best=null;
+  e.is.forEach((i,x)=>e.is.slice(x+1).forEach(j=>{ const a=G.tab[i], b=G.tab[j]; const dir=t=>Math.hypot(t.a[0]-e.p[0],t.a[1]-e.p[1])<Math.hypot(t.b[0]-e.p[0],t.b[1]-e.p[1])?[(t.b[0]-t.a[0])/t.L,(t.b[1]-t.a[1])/t.L]:[(t.a[0]-t.b[0])/t.L,(t.a[1]-t.b[1])/t.L];
+    const d1=dir(a), d2=dir(b), cs=Math.abs(d1[0]*d2[0]+d1[1]*d2[1]); if(cs<0.94&&(!best||cs<best.cs)) best={cs,d1,d2,T:a.T,T2:b.T,i}; }));
+  if(!best) return null; const m=[best.d1[0]+best.d2[0],best.d1[1]+best.d2[1]], ml=Math.hypot(m[0],m[1])||1;
+  const conv=G.PP.some(P=>atlasDentro(P,e.p[0]+m[0]/ml*0.12,e.p[1]+m[1]/ml*0.12));
+  const Ts=[best.T,best.T2].filter((v,k,a)=>a.indexOf(v)===k).sort((a,b)=>a-b);
+  return {p:e.p.map(v=>+v.toFixed(3)),d1:best.d1.map(v=>+v.toFixed(4)),d2:best.d2.map(v=>+v.toFixed(4)),conv,T:Ts[0],T2:Ts[1]!=null?Ts[1]:null,i:best.i}; }
+function cdCandEsq(x,y){ const G=CDV.G; let bc=null, bd=0.8;
+  G.esq.forEach((e,c)=>{ if(!e.ang) return; const d=Math.hypot(x-e.p[0],y-e.p[1]); if(d<bd){ bd=d; bc=c; } }); if(bc==null) return null;
+  const q=cdEsqDe(G,bc); if(!q) return null; const t=G.tab[q.i];
+  return Object.assign({tipo:'esq',s:q.i*1000+(t?Math.hypot(q.p[0]-t.a[0],q.p[1]-t.a[1]):0)},q); }
 function cdAviso(t){ const a=document.createElement('div'); a.className='cdaviso'; a.textContent=t; document.body.appendChild(a); setTimeout(()=>a.remove(),3200); }
 function cdEventosPlano(){ const s=CDV.root.querySelector('#cdsvg'); const pts=new Map(); let mov=false, ini=null, pinch=null;
   document.addEventListener('keydown',cdTecla);
@@ -4259,10 +4272,11 @@ function cdEventosPlano(){ const s=CDV.root.querySelector('#cdsvg'); const pts=n
   const fin=e=>{ const era=pts.has(e.pointerId); pts.delete(e.pointerId); if(pts.size<2) pinch=null; if(!era||pts.size) return; if(mov){ ini=null; return; } ini=null;
     const a=cdASvg(e);
     // tocar una escuadra: se resalta y se va a su casillero
-    if(!CDV.modo){ const O=cdOrden(CDV.G,CDV.D); let bc=null, bd=0.35; O.esq.forEach(c=>{ const q=O.esqP(c); const d=Math.hypot(a.x-q.p[0]-q.n[0]*.12,a.y-q.p[1]-q.n[1]*.12); if(d<bd){ bd=d; bc=c; } });
+    if(!CDV.modo){ const O=cdOrden(CDV.G,CDV.D); let bc=null, bd=0.35; O.esq.forEach(c=>{ const q=O.esqP(c); const d=Math.hypot(a.x-q.p[0],a.y-q.p[1]); if(d<bd){ bd=d; bc=c; } });
       if(bc!=null){ cdIrA('e'+bc); return; }
       let bp=null; bd=0.3; O.lista.forEach(it=>{ const pc=it.pc, d=pc.tipo==='piso'?Math.hypot(a.x-pc.p[0],a.y-pc.p[1]):cdDSeg(a.x,a.y,pc.p,pc.q).d; if(d<bd){ bd=d; bp=pc.id; } }); if(bp) cdIrA(bp); return; }
-    if(CDV.modo==='esq'){ const c=cdCandEsq(a.x,a.y); if(!c){ cdAviso('Tocá sobre una pared del local'); return; }
+    if(CDV.modo==='esq'){ const c=cdCandEsq(a.x,a.y); if(!c){ cdAviso('Tocá cerca de una esquina del local'); return; }
+      if((CDV.D.esqs||[]).some(x=>Math.hypot(x.p[0]-c.p[0],x.p[1]-c.p[1])<0.02)){ cdAviso('Esa esquina ya tiene escuadra'); return; }
       cdSnap(); c.id='E'+Date.now().toString(36); delete c.tipo; CDV.D.esqs=CDV.D.esqs||[]; CDV.D.esqs.push(c); CDV.foco='e'+c.id; cdGuardar(); cdArmar(); cdDibujar();
       const el=CDV.root.querySelector('.esq[data-c="'+c.id+'"]'); if(el) el.scrollIntoView({block:'nearest'}); return; }
     const c=cdCand(a.x,a.y); if(!c){ cdAviso('Tocá dentro del local: junto a un tabique o en el piso'); return; }
@@ -4282,7 +4296,7 @@ function cdArmar(){ const {G,D,local}=CDV, O=cdOrden(G,D), e=cdEstado(G,D), cdp=
   h+=`<div class="fl"><label>Fecha<input type="date" data-f="fecha" value="${cdEsc(D.fecha||'')}"></label></div>`;
   h+=`<div class="bt"><button class="b${CDV.modo==='pc'?' on':''}" data-cdmodo="pc">➕ Puntos de control</button><button class="b${CDV.modo==='esq'?' on':''}" data-cdmodo="esq">➕ Escuadras</button><button class="b" data-cddesh${CDV.hist.length?'':' disabled'} title="Deshacer el último cambio (Ctrl+Z)">↶ Deshacer</button><button class="b pri" data-cdprot>📄 Protocolo</button></div>`;
   if(CDV.modo==='pc') h+=`<div class="mhint">Tocá <b>junto a un tabique</b> para poner un PC con su línea hasta la pared de enfrente, o <b>en el medio del local</b> para un PC en el piso. <button class="b mini" data-cdmodo="">Listo</button></div>`;
-  if(CDV.modo==='esq') h+=`<div class="mhint">Tocá <b>sobre la pared</b>, en el lugar donde medís la escuadra. Si cae junto a otro tabique, queda asociada a los dos. <button class="b mini" data-cdmodo="">Listo</button></div>`;
+  if(CDV.modo==='esq') h+=`<div class="mhint">Tocá <b>cerca de la esquina</b> que medís: la escuadra se pone sola en el vértice, marcando las dos paredes. <button class="b mini" data-cdmodo="">Listo</button></div>`;
   h+=`</div><div class="bd">`;
   h+=`<div class="tabs app"><b>Tabiques de la app</b> <small>${O.ordT.map(n=>'T'+n).join(' · ')||'—'}${G.sinPared.length?' · sin tramos en el Atlas: '+G.sinPared.join(', '):''}</small></div>`;
   h+=`<div class="sec">Tolerancias (± mm)</div><div class="tols">${CD_TOLK.map(t=>`<label>${t[1]}<input inputmode="decimal" data-tol="${t[0]}" value="${cdEsc((D.tol||{})[t[0]]==null?'':D.tol[t[0]])}" placeholder="mm"><small class="tolmm" data-tolmm="${t[0]}">${cdTolAcl(D,t[0])}</small></label>`).join('')}</div>`;
@@ -4301,7 +4315,7 @@ function cdArmar(){ const {G,D,local}=CDV, O=cdOrden(G,D), e=cdEstado(G,D), cdp=
     h+=`<div class="gr com"><span>Coment.</span><input data-k="${k}|com" value="${cdEsc(d.com||'')}" placeholder="Comentario de este PC (sale en el protocolo)"></div>`;
     h+=`</div></div>`; });
   h+=`<div class="sec">Escuadras</div>`;
-  if(!O.esq.length) h+=`<p class="ayu">Tocá «Escuadras» y poné cada escuadra sobre la pared, donde la medís.</p>`;
+  if(!O.esq.length) h+=`<p class="ayu">Tocá «Escuadras» y después cerca de cada esquina que medís.</p>`;
   else h+=`<p class="ayu">Apertura (+) o cierre (−) a 1 m del vértice, en mm. Las que no tienen medida no salen en el protocolo.</p>`;
   O.esq.forEach(c=>{ const e2=D.esq[c]||{}, Lt=O.letra(c); h+=`<div class="esq${CDV.foco==='e'+c?' foco':''}" data-c="${c}"><b>${Lt}</b>${cdInp('e|'+c,e2.v,'mm')}<small>${cdEsc(O.esqTabs(c))}</small>${cdRes(cdEsqR(D,c),'e|'+c)}<button class="b mini" data-delesq="${c}" title="Borrar esta escuadra">✕</button><input class="ecom" data-k="ec|${c}" value="${cdEsc(e2.com||'')}" placeholder="Comentario (sale en el protocolo)"></div>`; });
   h+=`<div class="sec">Observaciones</div><textarea data-f="obs" placeholder="Retrabajos, criterios, PC agregados">${cdEsc(D.obs||'')}</textarea>`;
