@@ -1305,6 +1305,7 @@ body.wfija .planolayout:not(.s3)>.planoside{position:sticky;top:calc(var(--hdrh,
 #cdpv .pv .pvap{padding:1.2mm 0 .6mm;font-size:2.8mm}
 #cdpv .pv .pvap .l{min-width:27mm}
 #cdpv .pv .pvap .ck i{width:5mm;height:3.8mm;line-height:3.8mm}
+.atl-esp{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:10px 16px;color:#475569;font-size:14px;z-index:3;box-shadow:0 4px 14px rgba(15,23,42,.08)}
 </style>
 </head>
 <body>
@@ -6465,8 +6466,11 @@ function App(){
   const [data,setData]=useState(null);
   const [error,setError]=useState("");
   const [loading,setLoading]=useState(false);
-  const [modulo,setModulo]=useState("A");
-  const [nivel,setNivel]=useState("PB");
+  // al abrir la app se vuelve al último sector y planta que se miraron en este equipo
+  const ultSec=(()=>{ try{ return JSON.parse(store.get("av_sector")||"null")||{}; }catch(e){ return {}; } })();
+  const [modulo,setModulo]=useState(ultSec.m||"A");
+  const [nivel,setNivel]=useState(ultSec.n||"PB");
+  useEffect(()=>{ try{ store.set("av_sector",JSON.stringify({m:modulo,n:nivel})); }catch(e){} },[modulo,nivel]);
   const [mode,setMode]=useState("plano");   // "plano" | "botones"
   const [sel,setSel]=useState(null);
   // compu / tele apaisada y ancha: al abrir un local la pantalla se divide en 3 (plano · inspección · locales del sector)
@@ -6679,7 +6683,11 @@ function App(){
   const [cortar,setCortar]=useState(false);   // Calibrar: modo cortar tramos   // tramos de los tabiques: cambió algo → redibujar   // partes del local que se está editando, sin guardar
   const NIVS_APP=NIVS.filter(([c])=>c!=="SS"||((data&&data.locales)||[]).some(l=>l.nivel==="SS"));   // el Subsuelo aparece solo si tiene locales
   const [usarAtlas,setUsarAtlas]=useState(()=>store.get("av_atlas")!=="no");
-  useEffect(()=>{ if(!MATRIZ_V2||atlasOk) return; atlasCargar().then(ok=>{ if(ok) setAtlasOk(true); }); },[data]);   // se reintenta cuando llegan los datos (la configuración dice dónde está el Atlas)
+  const atlasInicioRef=useRef(false);   // la primera vez que carga la imagen del Atlas se encuadra el sector (antes de cargar el alto no es el real)
+  useEffect(()=>{ if(!MATRIZ_V2||atlasOk) return; atlasCargar().then(ok=>{ if(ok) setAtlasOk(true); else if(data&&(window.__atlasCfg||CLON)) setAtlasFallo(true); }); },[data]);
+  // mientras llega el Atlas no se muestra el plano viejo (después se reacomodaba): se espera, y si no llega en 20 s se muestra el viejo
+  const [atlasFallo,setAtlasFallo]=useState(false);
+  useEffect(()=>{ if(atlasOk) return; const t=setTimeout(()=>setAtlasFallo(true),20000); return ()=>clearTimeout(t); },[atlasOk]);   // se reintenta cuando llegan los datos (la configuración dice dónde está el Atlas)
   // Atlas de obra como plano continuo de toda la planta: al elegir un sector, el plano se acerca a ese sector
   const localesNivel = data? data.locales.filter(l=>l.nivel===nivel):[];
   const AV=useMemo(()=>(atlasOk&&usarAtlas)?atlasVista(nivel,localesNivel):null,[atlasOk,usarAtlas,nivel,data]);
@@ -7406,9 +7414,10 @@ function App(){
                onPointerDown={MATRIZ_V2?swipeMouseIni:undefined} onDragStart={MATRIZ_V2?(e=>e.preventDefault()):undefined} className={(MATRIZ_V2?"v2pinch ":"")+"planowrap"+(planoVert&&planoZoom===1?" vert":"")+(planoZoom>1?" zoomed":"")+(AV?" atlw":"")+(calib&&calibTarget&&calibTarget!=="local"&&calibTarget!=="localPos"?" marcando":"")}
                style={AV&&wrapH?{height:wrapH,maxHeight:wrapH,minHeight:wrapH,overflow:"scroll"}:undefined}>   {/* barras de desplazamiento siempre presentes: si aparecían y desaparecían, el ancho cambiaba y el plano titilaba */}
             {swipeMsg && <div className="swipemsg">{swipeMsg}</div>}
-            <div className="inner" style={{"--mk":mkPx+"px", ...(planoZoom>1?{width:(planoZoom*100)+"%"}:{})}}>
+            {MATRIZ_V2&&usarAtlas&&!AV&&!atlasFallo && <div className="atl-esp">Cargando el plano…</div>}
+            <div className="inner" style={{"--mk":mkPx+"px", ...(planoZoom>1?{width:(planoZoom*100)+"%"}:{}), ...(MATRIZ_V2&&usarAtlas&&!AV&&!atlasFallo?{visibility:"hidden"}:{})}}>
             <img ref={imgRef} src={AV?AV.url:area.plano_url} alt="Plano" onError={e=>{ if(AV&&AV.urlSvg&&e.currentTarget.src!==AV.urlSvg) e.currentTarget.src=AV.urlSvg; }} onClick={planoClick} draggable={false} className={AV?"atl-img":""}
-                 onLoad={e=>setPlanoVert(e.target.naturalHeight>e.target.naturalWidth)}
+                 onLoad={e=>{ setPlanoVert(e.target.naturalHeight>e.target.naturalWidth); if(AV&&!atlasInicioRef.current){ atlasInicioRef.current=true; setTimeout(()=>{ if(sel&&sel.local_id) zoomLocal(sel.local_id); else zoomSector(); },30); } }}
                  style={{cursor:calib&&calibSel?"crosshair":"default"}}/>
             {/* Atlas: cada local es su figura, pintada según el avance; se toca para abrir la ficha */}
             {AV && <svg className={"atl-ov"+(calib?" cal":"")} viewBox={AV.crop.join(" ")} preserveAspectRatio="none">
