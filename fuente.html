@@ -4140,7 +4140,14 @@ function cdEvalTres(vals,tol,teo){ const v=vals.map(cdMts).filter(x=>x!=null); i
   return {n:v.length,av,teo:teo!=null?teo:null,dm,tol,est:v.length<3||tol==null?'PROCESO':(dm<=tol+1e-6?'APROBADO':'RECHAZADO')}; }
 function cdEvalUno(s,tol){ const v=cdNum(s); if(v==null) return null; return {n:1,dm:Math.abs(v),tol,est:tol==null?'PROCESO':(Math.abs(v)<=tol+1e-6?'APROBADO':'RECHAZADO')}; }
 function cdFin(r,ov){ if(!r&&!ov) return null; r=r?Object.assign({},r):{n:0}; r.auto=r.est||null; if(ov){ r.est=ov; r.man=true; } return r; }
-function cdGrupo(D,it,g){ const d=D.pc[it.pc.id]||{}; if(g==='pl') return cdFin(cdEvalUno(d.pl,cdTolDe(D,'pl')),d.o&&d.o.pl); return cdFin(cdEvalTres(d[g]||[],cdTolDe(D,g),g==='m'?cdMts(d.teo):null),d.o&&d.o[g]); }
+/* piso y cielo: una medida por PC (si había 3 de antes, se toma la primera cargada) */
+const cdUno=a=>{ if(!Array.isArray(a)) return a; const v=a.find(x=>x!=null&&String(x).trim()!==''); return v==null?'':v; };
+function cdEvalPC(D,g,id){ const v=cdMts(cdUno((D.pc[id]||{})[g])); if(v==null) return null; const tol=cdTolDe(D,g), teo=cdMts((D.teo||{})[g]);
+  const vs=(D.pcs||[]).map(pc=>cdMts(cdUno((D.pc[pc.id]||{})[g]))).filter(x=>x!=null), av=vs.length>=2?vs.reduce((a,b)=>a+b,0)/vs.length:null;
+  const dT=teo!=null?Math.abs(v-teo)*1000:null, dA=av!=null?Math.abs(v-av)*1000:null, dm=Math.max(dT||0,dA||0);
+  const est=tol==null||(dT==null&&dA==null)?'PROCESO':(dm<=tol+1e-6?'APROBADO':'RECHAZADO');
+  return {n:1,v,teo,avPC:av,dT,dA,dm,tol,av:teo!=null?teo:av,est,uno:true}; }
+function cdGrupo(D,it,g){ const d=D.pc[it.pc.id]||{}; if(g==='p'||g==='c') return cdFin(cdEvalPC(D,g,it.pc.id),d.o&&d.o[g]); if(g==='pl') return cdFin(cdEvalUno(d.pl,cdTolDe(D,'pl')),d.o&&d.o.pl); return cdFin(cdEvalTres(d[g]||[],cdTolDe(D,g),g==='m'?cdMts(d.teo):null),d.o&&d.o[g]); }
 const cdEsqR=(D,c)=>{ const e=D.esq[c]||{}; return cdFin(cdEvalUno(e.v,cdTolDe(D,'e')),e.o); };
 function cdJunta(rs){ let hay=false,todo=true,rech=false; rs.forEach(r=>{ if(r&&(r.n||r.man)) hay=true; if(!r||r.est!=='APROBADO') todo=false; if(r&&r.est==='RECHAZADO') rech=true; });
   return rech?'RECHAZADO':(todo&&rs.length?'APROBADO':(hay?'PROCESO':null)); }
@@ -4154,9 +4161,9 @@ function cdFilas(G,D){ const O=cdOrden(G,D), out=[];
   const tt=(r,g)=>{ const t=r&&r.tol!=null?r.tol:cdTolDe(D,g); return t==null?'':'±'+cdF1(t); };
   O.lista.forEach(it=>{ const d=D.pc[it.pc.id]||{}, piso=it.pc.tipo==='piso', estPC=r=>d.opc?(d.opc==='PROCESO'?'EN PROCESO':d.opc):est(r);
     const tsP=piso?[]:[it.ta,it.tb].filter(x=>x!=null), par=piso?'PISO':[it.ta,it.tb].map(h=>h!=null?'T'+h:'—').sort(cdNat).join('/');
-    (piso?['p','c']:['m','p','c']).forEach(g=>{ const r=cdGrupo(D,it,g), vs=d[g]||[];
-      [0,1,2].forEach(z=>{ const v=cdMts(vs[z]);
-        out.push({pcid:it.pc.id,ts:tsP,piso,par,tipo:{m:'DISTANCIA',p:'PISO',c:'CIELO'}[g],pos:it.nom,v:g==='m'?CD_HVmm[z]:'+1000',h:g==='m'?'0':'P'+(z+1),teo:g==='m'&&r&&r.teo!=null?cdF1(r.teo*1000):'',tol:tt(r,g),med:v==null?'':cdF1(v*1000),dif:v==null||!r||r.av==null?'':cdF1((v-r.av)*1000),est:estPC(r),r:d.opc?{n:1,man:true,est:d.opc}:r,porPC:!!d.opc}); }); });
+    (piso?['p','c']:['m','p','c']).forEach(g=>{ const r=cdGrupo(D,it,g), vs=g==='m'?(d[g]||[]):[cdUno(d[g])];
+      (g==='m'?[0,1,2]:[0]).forEach(z=>{ const v=cdMts(vs[z]);
+        out.push({pcid:it.pc.id,ts:tsP,piso,par,tipo:{m:'DISTANCIA',p:'PISO',c:'CIELO'}[g],pos:it.nom,v:g==='m'?CD_HVmm[z]:'+1000',h:g==='m'?'0':'',teo:r&&r.teo!=null?cdF1(r.teo*1000):'',tol:tt(r,g),med:v==null?'':cdF1(v*1000),dif:v==null||!r||r.av==null?'':cdF1((v-r.av)*1000),est:estPC(r),r:d.opc?{n:1,man:true,est:d.opc}:r,porPC:!!d.opc}); }); });
     if(!piso){ const rp=cdGrupo(D,it,'pl'), pv=cdNum(d.pl);
       out.push({pcid:it.pc.id,ts:tsP,par,tipo:'PLOMO',pos:it.nom,v:'0',h:'0',teo:'',tol:tt(rp,'pl'),med:pv==null?'':cdF1(pv),dif:pv==null?'':cdF1(pv),est:estPC(rp),r:d.opc?{n:1,man:true,est:d.opc}:rp,porPC:!!d.opc}); } });
   O.esq.filter(c=>O.medida(c)).forEach(c=>{ const e=D.esq[c]||{}, v=cdNum(e.v), r=cdEsqR(D,c);
@@ -4288,7 +4295,7 @@ function cdEventosPlano(){ const s=CDV.root.querySelector('#cdsvg'); const pts=n
 function cdIrA(f){ CDV.foco=f; if(f[0]!=='e') CDV.abiertos[f]=true; cdArmar(); cdDibujar(); const el=CDV.root.querySelector(f[0]==='e'?'.esq[data-c="'+f.slice(1)+'"]':'.pcard[data-pc="'+f+'"]'); if(el){ el.scrollIntoView({block:'nearest'}); const i=el.querySelector('input'); if(i&&f[0]==='e') i.focus(); } }
 const cdTolAcl=(D,g)=>{ const v=cdNum((D.tol||{})[g]); return v!=null&&Math.abs(v)<1?'= '+cdF1(cdTolDe(D,g))+' mm':''; };
 const cdInp=(k,v,ph)=>`<input inputmode="decimal" data-k="${k}" value="${cdEsc(v==null?'':v)}" placeholder="${ph||''}">`;
-const cdResTxt=(r,o)=>cdChip(r&&r.est,r&&r.man,o)+(r&&r.n?'<span>'+(r.tol==null?'falta la tolerancia':(r.teo!=null?'vs teórica ':'')+(r.av!=null?'±'+cdF1(r.dm):cdF1(r.dm))+' / '+(r.av!=null?'±':'')+cdF1(r.tol)+' mm')+'</span>':'');
+const cdResTxt=(r,o)=>cdChip(r&&r.est,r&&r.man,o)+(r&&r.uno?'<span>'+(r.tol==null?'falta la tolerancia':[r.dT!=null?'teórica '+cdF1(r.dT):null,r.dA!=null?'PC '+cdF1(r.dA):null].filter(Boolean).join(' · ')+(r.dT==null&&r.dA==null?'falta teórica u otro PC':'')+' / ±'+cdF1(r.tol)+' mm')+'</span>':r&&r.n?'<span>'+(r.tol==null?'falta la tolerancia':(r.teo!=null?'vs teórica ':'')+(r.av!=null?'±'+cdF1(r.dm):cdF1(r.dm))+' / '+(r.av!=null?'±':'')+cdF1(r.tol)+' mm')+'</span>':'');
 const cdRes=(r,o)=>`<div class="rs" data-r="${o}">${cdResTxt(r,o)}</div>`;
 function cdArmar(){ const {G,D,local}=CDV, O=cdOrden(G,D), e=cdEstado(G,D), cdp=CDV.root.querySelector('#cdp');
   let h=`<div class="hd"><button class="x" data-cdcerrar title="Volver a la ficha">✕</button><div class="c">${cdEsc(local.numero)}</div><div class="n">${cdEsc(local.nombre||'')} <span id="cdel">${cdChip(e,!!D.est,'local','Estado del local. Tocar para corregirlo a mano')}</span></div>`;
@@ -4300,17 +4307,17 @@ function cdArmar(){ const {G,D,local}=CDV, O=cdOrden(G,D), e=cdEstado(G,D), cdp=
   h+=`</div><div class="bd">`;
   h+=`<div class="tabs app"><b>Tabiques de la app</b> <small>${O.ordT.map(n=>'T'+n).join(' · ')||'—'}${G.sinPared.length?' · sin tramos en el Atlas: '+G.sinPared.join(', '):''}</small></div>`;
   h+=`<div class="sec">Tolerancias (± mm)</div><div class="tols">${CD_TOLK.map(t=>`<label>${t[1]}<input inputmode="decimal" data-tol="${t[0]}" value="${cdEsc((D.tol||{})[t[0]]==null?'':D.tol[t[0]])}" placeholder="mm"><small class="tolmm" data-tolmm="${t[0]}">${cdTolAcl(D,t[0])}</small></label>`).join('')}</div>`;
+  h+=`<div class="sec">Teóricas del local (m, al láser de +1,00)</div><div class="tols teos">${[['p','Piso'],['c','Cielo']].map(t=>`<label>${t[1]}<input inputmode="decimal" data-teol="${t[0]}" value="${cdEsc((D.teo||{})[t[0]]==null?'':D.teo[t[0]])}" placeholder="opcional"></label>`).join('')}</div>`;
   h+=`<div class="sec">Puntos de control</div>`;
   if(!O.lista.length) h+=`<p class="ayu">Tocá «Puntos de control» y poné los PC en el plano: junto a un tabique (mide distancia, piso, cielo y plomo) o en el piso (mide piso y cielo).</p>`;
-  else h+=`<p class="ayu">Distancia en metros (2,050). Piso y cielo: distancia al láser de +1,00 en 3 puntos. Plomo y escuadras en mm. Cada medición se compara con el promedio de su grupo (o con la teórica, si la cargás en la distancia) y la tolerancia de arriba.</p>`;
+  else h+=`<p class="ayu">Distancia en metros (2,050). Piso y cielo: una medida por PC, al láser de +1,00; se comparan con la teórica del local y con los otros PC. Plomo y escuadras en mm. Cada medición se compara con el promedio de su grupo (o con la teórica, si la cargás en la distancia) y la tolerancia de arriba.</p>`;
   O.lista.forEach(it=>{ const pc=it.pc, d=D.pc[pc.id]||{}, ab=CDV.abiertos[pc.id], k=pc.id;
     const donde=pc.tipo==='piso'?'en el piso':'en T'+it.ta+(it.tb!=null?' → T'+it.tb:' → sin tabique enfrente');
     h+=`<div class="tab pcard${ab?'':' cerr'}${CDV.foco===k?' foco':''}" data-pc="${k}"><div class="th"><b>${it.nom}</b><small>${donde}</small><span data-pe="${k}">${cdChip(cdPcEst(D,it),!!d.opc,k+'|pc','Estado del PC. Tocar para corregirlo a mano (automático → aprobado → rechazado → automático)')}</span><button class="b mini" data-del="${k}" title="Borrar este PC y sus mediciones">Borrar</button></div><div class="tc">`;
     if(pc.tipo!=='piso'){ h+=`<div class="gh"><span></span><span>+0,30</span><span>+1,20</span><span>+1,80</span><span></span></div>`;
       h+=`<div class="gr"><span>Dist.</span>${[0,1,2].map(x=>cdInp(k+'|m|'+x,(d.m||[])[x],'m')).join('')}${cdRes(cdGrupo(D,it,'m'),k+'|m')}</div>`;
       h+=`<div class="gr un teo"><span>Teórica</span>${cdInp(k+'|teo',d.teo,'m')}<small>${cdMts(d.teo)!=null?'las distancias se comparan con esta medida':'opcional · vacía: se comparan con el promedio'}</small><span></span></div>`; }
-    h+=`<div class="gh"><span></span><span>P1</span><span>P2</span><span>P3</span><span></span></div>`;
-    ['p','c'].forEach(g=>{ h+=`<div class="gr"><span>${CD_GN[g]}</span>${[0,1,2].map(x=>cdInp(k+'|'+g+'|'+x,(d[g]||[])[x],'m')).join('')}${cdRes(cdGrupo(D,it,g),k+'|'+g)}</div>`; });
+    ['p','c'].forEach(g=>{ h+=`<div class="gr un"><span>${CD_GN[g]}</span>${cdInp(k+'|'+g+'|0',cdUno(d[g]),'m')}<small>al láser de +1,00</small>${cdRes(cdGrupo(D,it,g),k+'|'+g)}</div>`; });
     if(pc.tipo!=='piso') h+=`<div class="gr un"><span>Plomo</span>${cdInp(k+'|pl',d.pl,'mm')}<small>desplome en la regla de 2 m (0 = a plomo)</small>${cdRes(cdGrupo(D,it,'pl'),k+'|pl')}</div>`;
     h+=`<div class="gr com"><span>Coment.</span><input data-k="${k}|com" value="${cdEsc(d.com||'')}" placeholder="Comentario de este PC (sale en el protocolo)"></div>`;
     h+=`</div></div>`; });
@@ -4347,6 +4354,7 @@ function cdEventosPanel(cdp){
     if(f&&f!==CDV.foco){ CDV.foco=f; cdp.querySelectorAll('.foco').forEach(x=>x.classList.remove('foco')); (r||p).classList.add('foco'); cdDibujar(); } });
   cdp.addEventListener('input',ev=>{ const t=ev.target; cdSnap('i:'+(t.dataset.k||t.dataset.tol||t.dataset.f||'')); const D=CDV.D;
     if(t.dataset.f){ D[t.dataset.f]=t.value; cdGuardar(); return; }
+    if(t.dataset.teol){ D.teo=D.teo||{}; D.teo[t.dataset.teol]=t.value; cdGuardar(); cdRefrescar(); return; }
     if(t.dataset.tol){ D.tol=D.tol||{}; D.tol[t.dataset.tol]=t.value; cdGuardarTol(Object.assign({},D.tol)); cdGuardar(); cdRefrescar(); return; }
     const k=t.dataset.k; if(!k) return; const a=k.split('|');
     if(a[0]==='ec'){ D.esq[a[1]]=D.esq[a[1]]||{}; D.esq[a[1]].com=t.value; cdGuardar(); return; }
@@ -4354,6 +4362,7 @@ function cdEventosPanel(cdp){
     if(a[0]==='e'){ D.esq[a[1]]=D.esq[a[1]]||{}; D.esq[a[1]].v=t.value; }
     else if(a[1]==='pl'){ D.pc[a[0]]=D.pc[a[0]]||{}; D.pc[a[0]].pl=t.value; }
     else if(a[1]==='teo'){ D.pc[a[0]]=D.pc[a[0]]||{}; D.pc[a[0]].teo=t.value; const sm=t.parentNode.querySelector('small'); if(sm) sm.textContent=cdMts(t.value)!=null?'las distancias se comparan con esta medida':'opcional · vacía: se comparan con el promedio'; }
+    else if(a[1]==='p'||a[1]==='c'){ const d=D.pc[a[0]]=D.pc[a[0]]||{}; d[a[1]]=[t.value]; }
     else { const d=D.pc[a[0]]=D.pc[a[0]]||{}; d[a[1]]=d[a[1]]||['','','']; d[a[1]][+a[2]]=t.value; }
     cdGuardar(); cdRefrescar(); }); }
 
