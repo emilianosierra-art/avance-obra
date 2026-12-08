@@ -1432,6 +1432,8 @@ function errorGuardado(e){
   return "No se pudo guardar: "+(s||"error desconocido");
 }
 const ESTADOS = ["Sin realizar","Iniciado","Terminado","No aplica"];
+/* nombre que se muestra del estado: "Terminado" se ve como "En cumplimiento" (el dato guardado sigue siendo "Terminado") */
+const estNom=e=>e==="Terminado"?"En cumplimiento":e;
 // rev5: la matriz gobierna SOLO estas etapas; el resto es por local
 const PP_NOMBRE = "Primeros pasos";
 /* v2: matriz nueva (Primeros pasos / Cierre / Terminaciones). Por ahora solo en el clon de prueba:
@@ -2761,7 +2763,7 @@ async function rpGenerarPDF(args){ const {data,user,local,el,et,num,cfg,coms,fir
   const anexos=[["C","Todos","Checklist, comentarios vigentes y conformidad","—"]];
   D.docs.forEach((d,i)=>anexos.push(["D-"+(i+1),d.rubro||"General",d.cat||"Documento",d.name]));
   if(D.fotos.length) anexos.push(["F","Todos","Registro fotográfico ("+D.fotos.length+" foto"+(D.fotos.length>1?"s":"")+")","—"]);
-  const kp=[[D.term,"ítems terminados"],[D.na,"no aplica"],[D.vig.length,"comentario"+(D.vig.length===1?" vigente":"s vigentes")],[anexos.length,"anexos"]];
+  const kp=[[D.term,"ítems en cumplimiento"],[D.na,"no aplica"],[D.vig.length,"comentario"+(D.vig.length===1?" vigente":"s vigentes")],[anexos.length,"anexos"]];
   const kw=(pw-30)/4; kp.forEach(([n,t],i)=>{ const x=M+i*(kw+10); p1.drawRectangle({x,y:y-40,width:kw,height:40,borderColor:LI,borderWidth:1});
     const s=String(n); txt(p1,s,x+kw/2-fB.widthOfTextAtSize(s,15)/2,y-19,{b:true,size:15,c:AZ}); txt(p1,t,x+kw/2-fR.widthOfTextAtSize(rpTx(t),8)/2,y-32,{size:8}); }); y-=54;
   txt(p1,"Anexos",M,y-12,{b:true,size:11,c:AZ}); p1.drawLine({start:{x:M,y:y-16},end:{x:A4[0]-M,y:y-16},thickness:1,color:AZ}); y-=20;
@@ -2786,7 +2788,7 @@ async function rpGenerarPDF(args){ const {data,user,local,el,et,num,cfg,coms,fir
     G.items.forEach(it=>{ corte(); const ln=wrap(it.n,8,fR,cC[0][2]-(it.req?62:8)); const hh=Math.max(15,4+ln.length*10); ensure(hh+2); if(yc>A4[1]-90) {}
       ln.forEach((l,i)=>txt(pc,l,M+4,yc-11-i*10,{size:8}));
       if(it.req){ const xx=M+4+fR.widthOfTextAtSize(ln[0],8)+5; pc.drawRectangle({x:xx,y:yc-12.5,width:52,height:10,color:rgb(1,0.95,0.78)}); txt(pc,"DOC OBLIG.",xx+4,yc-10.5,{b:true,size:6.5,c:rgb(0.6,0.3,0.03)}); }
-      txt(pc,it.e,M+cC[1][0]+4,yc-11,{b:true,size:8,c:COL[it.e]||NE}); if(it.obs) txt(pc,it.obs,M+cC[2][0]+4,yc-11,{size:8});
+      txt(pc,estNom(it.e),M+cC[1][0]+4,yc-11,{b:true,size:8,c:COL[it.e]||NE}); if(it.obs) txt(pc,it.obs,M+cC[2][0]+4,yc-11,{size:8});
       pc.drawLine({start:{x:M,y:yc-hh},end:{x:M+pw,y:yc-hh},thickness:0.5,color:LI}); yc-=hh; pgCont=pages.length; }); pgCont=pages.length; });
   yc-=8; sec("Comentarios vigentes");
   if(!D.vig.length){ txt(pc,"Sin comentarios vigentes.",M,yc-10,{size:8.5,c:GR}); yc-=16; }
@@ -4062,11 +4064,11 @@ function PhasedTasks({pt,editable,editMode,patch,foco,localId,fg}){
                       ? <select className="estado-sel" data-e={rollupEstado(t.subtareas)} value={rollupEstado(t.subtareas)} disabled={!editable} onClick={stop}
                           title="Al elegir un estado, se aplica a TODAS las subtareas"
                           onChange={e=>patch(p=>{const {t:tt}=findTareaIn(p,f.id,t.id); if(tt&&tt.subtareas){const v=e.target.value; tt.subtareas.forEach(s=>s.estado=v);}})}>
-                          {ESTADOS.map(o=><option key={o} value={o}>{o}</option>)}
+                          {ESTADOS.map(o=><option key={o} value={o}>{estNom(o)}</option>)}
                         </select>
                       : <select className="estado-sel" data-e={t.estado} value={t.estado} disabled={!editable} onClick={stop}
                           onChange={e=>patch(p=>{const {t:tt}=findTareaIn(p,f.id,t.id); if(tt)tt.estado=e.target.value;})}>
-                          {ESTADOS.map(o=><option key={o} value={o}>{o}</option>)}
+                          {ESTADOS.map(o=><option key={o} value={o}>{estNom(o)}</option>)}
                         </select>}
                   </div>
                   {oc[t.id] && <ComentariosBox localId={localId} parteId={pt.parte_id} refC={refTarea(f,t)} refAll={refsTarea(f,t)}/>}
@@ -4085,7 +4087,7 @@ function PhasedTasks({pt,editable,editMode,patch,foco,localId,fg}){
                             onClick={()=>patch(p=>{const {t:tt}=findTareaIn(p,f.id,t.id); if(tt)tt.subtareas=tt.subtareas.filter(x=>x.id!==s.id);})}>✕</button>}
                           <select className="estado-sel sm" data-e={s.estado} value={s.estado} disabled={!editable}
                             onChange={e=>patch(p=>{const {t:tt}=findTareaIn(p,f.id,t.id); const ss=tt&&tt.subtareas.find(x=>x.id===s.id); if(ss)ss.estado=e.target.value;})}>
-                            {ESTADOS.map(o=><option key={o} value={o}>{o}</option>)}
+                            {ESTADOS.map(o=><option key={o} value={o}>{estNom(o)}</option>)}
                           </select>
                           {oc[s.id] && <div style={{flexBasis:"100%"}}><ComentariosBox localId={localId} parteId={pt.parte_id} refC={refSub(f,t,s)} refAll={refsSub(f,t,s)}/></div>}
                         </div>);
@@ -4105,7 +4107,7 @@ function PhasedTasks({pt,editable,editMode,patch,foco,localId,fg}){
                               <select className="estado-sel sm" data-e={gEst} value={gEst} disabled={!editable} onClick={stop}
                                 title="Al elegir un estado, se aplica a TODOS los ítems de este subrubro"
                                 onChange={e=>{const v=e.target.value; patch(p=>{const {t:tt}=findTareaIn(p,f.id,t.id); if(tt&&tt.subtareas) tt.subtareas.forEach(s=>{ if(ids.indexOf(s.id)>=0) s.estado=v; });});}}>
-                                {ESTADOS.map(o=><option key={o} value={o}>{o}</option>)}
+                                {ESTADOS.map(o=><option key={o} value={o}>{estNom(o)}</option>)}
                               </select>
                             </div>
                             {gab && <div className="subg-items">{b.subs.map(s=>renderSub(s,true))}</div>}
@@ -4844,10 +4846,10 @@ function v2render(root,P,U){
     const mixto=hojas.some(h=>h.all&&new Set(h.all()).size>1);   // vista combinada: T de la fila con distinto avance (tocar el marcado no los borra a todos)
     const bloq=hojas.length===1&&hojas[0].req&&docInfo&&!docInfo.doc; const j=encodeURIComponent(JSON.stringify(hojas.map(h=>h.key)));
     return `<span class="eb${sm?" sm":""}">${V2_EBTN.map(([e,s,c])=>{
-      if(!P.editable) return `<button class="ebt ${c}${e===v?" on":""}" disabled data-tip="${e}">${s}</button>`;
-      if(bloq&&e==="Terminado") return `<button class="ebt ${c}" data-needdoc="${encodeURIComponent(JSON.stringify(docInfo))}" data-tip="Terminado: adjuntá el documento">${s}</button>`;
+      if(!P.editable) return `<button class="ebt ${c}${e===v?" on":""}" disabled data-tip="${estNom(e)}">${s}</button>`;
+      if(bloq&&e==="Terminado") return `<button class="ebt ${c}" data-needdoc="${encodeURIComponent(JSON.stringify(docInfo))}" data-tip="En cumplimiento: adjuntá el documento">${s}</button>`;
       const on=e===v; if(on&&mixto) return `<button class="ebt ${c} on" data-tip="Los T de esta fila tienen distinto avance: tocá ✓ o N/A para marcarlos todos, o cambialos en Por tabique">${s}</button>`;
-      return `<button class="ebt ${c}${on?" on":""}" data-est="${on?"Sin realizar":e}" data-keys="${j}"${origen?` data-or="${v2esc(origen)}"`:""} data-tip="${on?e+" · tocá de nuevo para dejarlo sin realizar":e}">${s}</button>`; }).join("")}</span>`; };
+      return `<button class="ebt ${c}${on?" on":""}" data-est="${on?"Sin realizar":e}" data-keys="${j}"${origen?` data-or="${v2esc(origen)}"`:""} data-tip="${on?estNom(e)+" · tocá de nuevo para dejarlo sin realizar":estNom(e)}">${s}</button>`; }).join("")}</span>`; };
   const panelHtml=ref=>v2panel(ref,P,U,coms,adjL);
   // registro de hojas por clave (para los clics)
   const HOJAS={}; U.hojas=HOJAS;
@@ -4943,7 +4945,7 @@ function v2render(root,P,U){
       const nC=comsDeEl(el).filter(vig).length;
       const term=ks.filter(e=>e==="Terminado").length, rel=ks.filter(e=>e!=="No aplica").length;
       h+=`<div class="parte${ab?" abierta":""}" id="pt-${el.id}"><div class="ph clickable" data-tog="${encodeURIComponent("el¦"+el.id)}"><span class="twist">${ab?"▾":"▸"}</span><span class="t">${v2esc(el.nom)}</span>${chips}${nC?`<span class="pcoms" data-tip="Comentarios vigentes adentro">💬 ${nC}</span>`:""}
-        <span class="mini" data-tip="Ítems terminados / total (sin contar los 'No aplica')" style="color:${v2color(ks)}">${term}/${rel}</span></div>`;
+        <span class="mini" data-tip="Ítems en cumplimiento / total (sin contar los 'No aplica')" style="color:${v2color(ks)}">${term}/${rel}</span></div>`;
       if(ab){ h+=`<div class="fases">`;
         V2_ETAPAS.forEach((et,ei)=>{ if(!v2fase(el.partes[0],et)) return; const ek="et¦"+el.id+"¦"+et, eab=isOpen(ek), eks=hojasEtapa(el,et,true);
           if(fg&&fg.rubros&&fg.rubros.length&&!eks.length) return;
@@ -5051,7 +5053,7 @@ function v2panel(key,P,U,coms,adjL){
     adjL.filter(a=>a.tipo==="doc"&&v2sinFila(a.ref)===v2sinFila(cx.ref)&&a.el===v2aid(cx.el)).forEach(d=>{ h+=`<div class="docrow">📄 <a href="${d.url}" download="${v2esc(d.name)}" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;color:#1d4ed8">${v2esc(d.name)}</a><span class="cat">${v2esc(d.cat)}</span>${d.item?`<span class="qc">→ ${v2esc(d.item.split("¦")[0].split(" › ").slice(-1)[0])}</span>`:""}<span class="qc">${v2esc(d.por)} · ${d.cuando}</span>${(()=>{ const n=d.arch?v2enlacesDe(d.arch).length:1; return n>1?`<span class="qc" data-tip="El mismo archivo está enlazado en otras inspecciones">🔗 ${n}</span>`:""; })()}${P.editable?`<button class="insp-x" data-borrardoc="${d.id}" data-tip="Quitar de esta inspección (el archivo queda en la carpeta)">✕</button>`:""}</div>`; });
     if(P.editable){
       const lbl=r=>r.split(" › ").slice(-1)[0].replace(" · "," — ");
-      const que=cx.pre?`<span class="qc" style="font-size:12.5px;color:#334155">Para: <b>${v2esc(lbl(cx.pre))}</b>${pn.auto?" · al adjuntar queda Terminado":""}</span><input type="hidden" data-dque="item:${encodeURIComponent(cx.pre)}">`
+      const que=cx.pre?`<span class="qc" style="font-size:12.5px;color:#334155">Para: <b>${v2esc(lbl(cx.pre))}</b>${pn.auto?" · al adjuntar queda En cumplimiento":""}</span><input type="hidden" data-dque="item:${encodeURIComponent(cx.pre)}">`
         :`<select data-dque="1">${(cx.items||[]).map(r=>`<option value="item:${encodeURIComponent(r)}">${v2esc(lbl(r))}${adjL.find(a=>v2mismoItem(a.item,r+"¦"+v2aid(cx.el)))?" ✓":""}</option>`).join("")}${v2catsDe(rub).map(c=>`<option value="cat:${v2esc(c)}">${v2esc(c)}</option>`).join("")}</select>`;
       const sub=U.subida&&U.subida.key===pn.key?U.subida:null;
       if(sub){ // confirmar: carpeta (si es nuevo) y otros locales de la planta donde aplica
@@ -5475,7 +5477,7 @@ function v2click(e,P,U,redraw,root){
       h._docOk=!!P.adj.find(a=>a.tipo==="doc"&&v2mismoItem(a.item,iref+"¦"+v2aid(elId))); } });
     const {prev,cambios}=v2marcar(P,keys,eb.dataset.est,eb.dataset.or);
     if(keys.length>1&&cambios){ U.undo=prev; const salt=keys.filter(k=>eb.dataset.est==="Terminado"&&U.hojas[k]&&U.hojas[k].req&&!U.hojas[k]._docOk).length;
-      U.toast=`<span>Se marcaron ${cambios} ${cambios===1?"ítem":"ítems"} como <b>${eb.dataset.est}</b>${salt?` · ${salt} sin documento quedaron como estaban`:""}</span><button id="v2undo">Deshacer</button>`;
+      U.toast=`<span>Se marcaron ${cambios} ${cambios===1?"ítem":"ítems"} como <b>${estNom(eb.dataset.est)}</b>${salt?` · ${salt} sin documento quedaron como estaban`:""}</span><button id="v2undo">Deshacer</button>`;
       clearTimeout(U.toastT); U.toastT=setTimeout(()=>{ U.toast=null; U.undo=null; redraw(); },8000); }
     return; }
   if(U.panel&&!g(".pan,[data-panel]")){ U.panel=null; redraw(); if(!g("[data-tog],[data-tr],[data-paso],[data-etab],[data-etabf]")) return; }
@@ -5953,7 +5955,7 @@ function LocalDetail({local,data,user,onClose,onSaved,initialParte,foco,vecinos,
                   : <span className="t">{normEtq(pt.etiqueta)}</span>}
                 {pt.tipologia && <span className="tip">· {pt.tipologia}</span>}
                 {(()=>{const c=partConteo(pt); return <span className="mini" style={{color:colorPct(partPct(pt))}}
-                  title="Ítems terminados / total (sin contar los 'No aplica')">{c.hechos}/{c.total}</span>;})()}
+                  title="Ítems en cumplimiento / total (sin contar los 'No aplica')">{c.hechos}/{c.total}</span>;})()}
                 {(()=>{const n=comCtx?(comCtx.coms||[]).filter(x=>x.local_id===local.local_id&&x.parte_id===pt.parte_id&&!x.parent_id&&!x.cerrado).length:0;
                   return n?<span className="pcoms" title="Comentarios abiertos en este elemento">💬 {n}</span>:null;})()}
                 {editable && edit && <button className="btn sm danger" title="Quitar elemento"
@@ -5983,7 +5985,7 @@ function LocalDetail({local,data,user,onClose,onSaved,initialParte,foco,vecinos,
                       <select className="estado-sel" data-e={est} value={est}
                               disabled={!editable||edit}
                               onChange={e=>setEstado(pt.parte_id,rid,e.target.value)}>
-                        {ESTADOS.map(o=><option key={o} value={o}>{o}</option>)}
+                        {ESTADOS.map(o=><option key={o} value={o}>{estNom(o)}</option>)}
                       </select>
                       {abierto && !edit &&
                         <input className="nota-inp" placeholder="Comentario de esta tarea…"
@@ -6633,7 +6635,7 @@ function FiltrosPanel({data,user,modulo:m0,nivel:n0,onClose,onAbrirLocal,onGuard
                 <span>Cambiar los <b>{editables.length}</b> mostrados a:</span>
                 <select className="fsel" style={{minWidth:140}} value={masivo} onChange={e=>setMasivo(e.target.value)}>
                   <option value="">— estado —</option>
-                  {ESTADOS.map(o=><option key={o} value={o}>{o}</option>)}
+                  {ESTADOS.map(o=><option key={o} value={o}>{estNom(o)}</option>)}
                 </select>
                 <button className="btn sm primary" disabled={!masivo||guardando} onClick={cambiarTodos}>Aplicar</button>
                 <span className="fhint">o cambiá cada fila con su botón de estado · después tocá <b>Guardar cambios</b></span>
@@ -6650,7 +6652,7 @@ function FiltrosPanel({data,user,modulo:m0,nivel:n0,onClose,onAbrirLocal,onGuard
                       ? <select className="estado-sel" data-e={val} value={val} disabled={guardando} style={{marginLeft:"auto"}}
                           title={sub?"Cambia esta subtarea":"Cambia la tarea (y todas sus subtareas)"}
                           onClick={ev=>ev.stopPropagation()} onChange={ev=>{ev.stopPropagation(); marcar(fila,ev.target.value);}}>
-                          {ESTADOS.map(o=><option key={o} value={o}>{o}</option>)}
+                          {ESTADOS.map(o=><option key={o} value={o}>{estNom(o)}</option>)}
                         </select>
                       : <span className="estado-sel ro" data-e={e} style={{marginLeft:"auto"}}>{e}</span>}
                   </div>);})}
