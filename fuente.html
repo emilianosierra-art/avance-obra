@@ -1286,6 +1286,11 @@ body.wfija .planolayout:not(.s3)>.planoside{position:sticky;top:calc(var(--hdrh,
 #cdp .gr.com{grid-template-columns:58px 1fr}
 #cdp .gr.com input{text-align:left}
 .pv .pvcoms{margin-top:2mm;font-size:2.6mm}
+.pv .pvlog{margin-top:6mm;font-size:2.5mm}
+.pv .pvlog b{display:block;margin-bottom:1mm;font-size:2.9mm}
+.pv .pvlog table{width:100%;border-collapse:collapse}
+.pv .pvlog th{text-align:left;font-weight:700;border-bottom:.2mm solid #94a3b8;padding:.6mm 1mm}
+.pv .pvlog td{padding:.5mm 1mm;border-bottom:.1mm solid #e5e7eb;vertical-align:top}
 .pv .pvcoms b{display:block;margin-bottom:.6mm}
 .pv .pvcoms span{font-weight:700}
 #cdp .esq.sin{background:#fbfcfd}
@@ -4502,6 +4507,12 @@ function cdCerrarVista(){ if(cdPend) cdSubir(); const r=document.getElementById(
 function cdTecla(e){ if(CDV&&(e.ctrlKey||e.metaKey)&&!e.shiftKey&&(e.key==='z'||e.key==='Z')&&!document.getElementById('cdpv')){ const a=document.activeElement; if(!(a&&/INPUT|TEXTAREA/.test(a.tagName))){ e.preventDefault(); cdDeshacer(); return; } }
   if(e.key==='Escape'&&CDV){ if(document.getElementById('cdpv')) return; if(CDV.modo){ CDV.modo=null; cdArmar(); cdDibujar(); } } }
 function cdGuardar(){ cdGuardarD(CDV.local.local_id,CDV.D); }
+/* control de cambios del protocolo: quién cambió cada cosa y cuándo. Los cambios seguidos de la misma persona en el mismo dato (15 min) quedan en uno solo */
+function cdLog(tipo,id,campo,txt,nom){ const D=CDV.D; D.hist=D.hist||[]; const por=(CDV.user&&(CDV.user.nombre||CDV.user.email))||'', ts=Date.now(), u=D.hist[D.hist.length-1];
+  if(u&&u.por===por&&u.tipo===tipo&&u.id===id&&u.campo===campo&&ts-u.ts<15*60000){ u.ts=ts; u.txt=txt; return; }
+  D.hist.push(Object.assign({ts,por,tipo,id,campo,txt},nom?{nom}:{})); if(D.hist.length>400) D.hist.splice(0,D.hist.length-400); }
+const cdLogNom=h=>{ const O=cdOrden(CDV.G,CDV.D); if(h.tipo==='pc'){ const it=O.lista.find(x=>x.pc.id===h.id); return it?it.nom:(h.nom||'PC')+' (borrado)'; } if(h.tipo==='esq'){ const l=(CDV.D.esqs||[]).some(e=>e.id===h.id)?O.letra(h.id):null; return l?'Escuadra '+l:(h.nom||'Escuadra')+' (borrada)'; } return 'Protocolo'; };
+const cdLogFilas=()=>((CDV.D.hist)||[]).map(h=>{ const d=new Date(h.ts); return {fecha:d.toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit',year:'numeric'})+' '+d.toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit',hour12:false}),por:h.por||'—',el:cdLogNom(h),txt:h.txt}; });
 /* deshacer: antes de cada cambio se guarda cómo estaba (lo que se escribe seguido en un mismo casillero cuenta como un solo cambio) */
 function cdSnap(k){ const now=Date.now(); if(k&&k===CDV.snapK&&now-CDV.snapT<4000){ CDV.snapT=now; return; }
   CDV.hist.push(JSON.stringify(CDV.D)); if(CDV.hist.length>80) CDV.hist.shift(); CDV.snapK=k||null; CDV.snapT=now; cdBtnDeshacer(); }
@@ -4555,10 +4566,10 @@ function cdEventosPlano(){ const s=CDV.root.querySelector('#cdsvg'); const pts=n
       let bp=null; bd=0.3; O.lista.forEach(it=>{ const pc=it.pc, d=pc.tipo==='piso'?Math.hypot(a.x-pc.p[0],a.y-pc.p[1]):cdDSeg(a.x,a.y,pc.p,pc.q).d; if(d<bd){ bd=d; bp=pc.id; } }); if(bp) cdIrA(bp); return; }
     if(CDV.modo==='esq'){ const c=cdCandEsq(a.x,a.y); if(!c){ cdAviso('Tocá cerca de una esquina del local'); return; }
       if((CDV.D.esqs||[]).some(x=>Math.hypot(x.p[0]-c.p[0],x.p[1]-c.p[1])<0.02)){ cdAviso('Esa esquina ya tiene escuadra'); return; }
-      cdSnap(); c.id='E'+Date.now().toString(36); delete c.tipo; CDV.D.esqs=CDV.D.esqs||[]; CDV.D.esqs.push(c); CDV.foco='e'+c.id; cdGuardar(); cdArmar(); cdDibujar();
+      cdSnap(); c.id='E'+Date.now().toString(36); delete c.tipo; CDV.D.esqs=CDV.D.esqs||[]; CDV.D.esqs.push(c); CDV.foco='e'+c.id; cdLog('esq',c.id,'alta','Escuadra agregada'); cdGuardar(); cdArmar(); cdDibujar();
       const el=CDV.root.querySelector('.esq[data-c="'+c.id+'"]'); if(el) el.scrollIntoView({block:'nearest'}); return; }
     const c=cdCand(a.x,a.y); if(!c){ cdAviso('Tocá dentro del local: junto a un tabique o en el piso'); return; }
-    cdSnap(); c.id='P'+Date.now().toString(36); CDV.D.pcs.push(c); CDV.abiertos[c.id]=true; CDV.foco=c.id; cdGuardar(); cdArmar(); cdDibujar();
+    cdSnap(); c.id='P'+Date.now().toString(36); CDV.D.pcs.push(c); CDV.abiertos[c.id]=true; CDV.foco=c.id; cdLog('pc',c.id,'alta','Punto de control agregado'); cdGuardar(); cdArmar(); cdDibujar();
     const cd=CDV.root.querySelector('.pcard[data-pc="'+c.id+'"]'); if(cd) cd.scrollIntoView({block:'nearest'}); };
   s.addEventListener('pointerup',fin); s.addEventListener('pointercancel',e=>{ pts.delete(e.pointerId); pinch=null; ini=null; });
   s.addEventListener('pointerleave',()=>{ if(CDV&&CDV.prev){ CDV.prev=null; cdDibujar(); } });
@@ -4611,25 +4622,31 @@ function cdEventosPanel(cdp){
   cdp.addEventListener('click',ev=>{ const t=ev.target, g=s=>t.closest(s);
     if(g('[data-cdcerrar]')){ cdCerrarVista(); return; }
     const md=g('[data-cdmodo]'); if(md){ const m=md.dataset.cdmodo||null; CDV.modo=CDV.modo===m?null:m; CDV.prev=null; cdArmar(); cdDibujar(); return; }
-    const de=g('[data-delesq]'); if(de){ cdSnap(); const k=de.dataset.delesq; CDV.D.esqs=(CDV.D.esqs||[]).filter(e=>e.id!==k); delete CDV.D.esq[k]; if(CDV.foco==='e'+k) CDV.foco=null; cdGuardar(); cdArmar(); cdDibujar(); return; }
+    const de=g('[data-delesq]'); if(de){ cdSnap(); const k=de.dataset.delesq; cdLog('esq',k,'baja','Escuadra borrada',cdLogNom({tipo:'esq',id:k})); CDV.D.esqs=(CDV.D.esqs||[]).filter(e=>e.id!==k); delete CDV.D.esq[k]; if(CDV.foco==='e'+k) CDV.foco=null; cdGuardar(); cdArmar(); cdDibujar(); return; }
     if(g('[data-cdprot]')){ cdProtocolo(); return; }
     if(g('[data-cddesh]')){ cdDeshacer(); return; }
     const ch=g('.cdes[data-o]'); if(ch){ ev.stopPropagation(); cdSnap(); const D=CDV.D, o=ch.dataset.o, nx=v=>v==='APROBADO'?'RECHAZADO':v==='RECHAZADO'?undefined:'APROBADO';
       let nv; if(o==='local') nv=D.est=nx(D.est); else { const a=o.split('|'); if(a[0]==='e'){ const e=D.esq[a[1]]=D.esq[a[1]]||{}; nv=e.o=nx(e.o); } else if(a[1]==='pc'){ const d=D.pc[a[0]]=D.pc[a[0]]||{}; nv=d.opc=nx(d.opc); if(!nv) delete d.opc; } else { const d=D.pc[a[0]]=D.pc[a[0]]||{}; d.o=d.o||{}; nv=d.o[a[1]]=nx(d.o[a[1]]); } }
+      { const a=o.split('|'); cdLog(o==='local'?'otro':a[0]==='e'?'esq':'pc',o==='local'?'':a[0]==='e'?a[1]:a[0],'o'+(a[1]||''),nv?'Estado corregido a mano: '+nv:'Estado vuelve a automático'); }
       cdAviso(nv?'Corregido a mano: '+nv.toLowerCase()+' (tocá de nuevo para cambiarlo). Podés dejar un comentario.':'Vuelve al estado automático'); cdGuardar(); cdRefrescar();
       if(nv&&o!=='local'){ const a=o.split('|'), inp=cdp.querySelector(a[0]==='e'?'[data-k="ec|'+a[1]+'"]':'[data-k="'+a[0]+'|com"]'); if(inp) inp.focus(); }
       return; }
-    const del=g('[data-del]'); if(del){ cdSnap(); const k=del.dataset.del; CDV.D.pcs=CDV.D.pcs.filter(p=>p.id!==k); delete CDV.D.pc[k]; if(CDV.foco===k) CDV.foco=null; cdGuardar(); cdArmar(); cdDibujar(); return; }
+    const del=g('[data-del]'); if(del){ cdSnap(); const k=del.dataset.del; cdLog('pc',k,'baja','Punto de control borrado',cdLogNom({tipo:'pc',id:k})); CDV.D.pcs=CDV.D.pcs.filter(p=>p.id!==k); delete CDV.D.pc[k]; if(CDV.foco===k) CDV.foco=null; cdGuardar(); cdArmar(); cdDibujar(); return; }
     const th=g('.pcard > .th'); if(th&&!g('button')){ const k=th.parentNode.dataset.pc, ab=!CDV.abiertos[k]; CDV.abiertos[k]=ab; CDV.foco=ab?k:null; cdArmar(); cdDibujar(); return; } });
   cdp.addEventListener('focusin',ev=>{ const r=ev.target.closest('.esq[data-c]'), p=ev.target.closest('.pcard'); const f=r?'e'+r.dataset.c:p?p.dataset.pc:null;
     if(f&&f!==CDV.foco){ CDV.foco=f; cdp.querySelectorAll('.foco').forEach(x=>x.classList.remove('foco')); (r||p).classList.add('foco'); cdDibujar(); } });
   cdp.addEventListener('input',ev=>{ const t=ev.target; cdSnap('i:'+(t.dataset.k||t.dataset.tol||t.dataset.f||'')); const D=CDV.D;
-    if(t.dataset.f){ D[t.dataset.f]=t.value; cdGuardar(); return; }
-    if(t.dataset.teol){ D.teo=D.teo||{}; D.teo[t.dataset.teol]=t.value; cdGuardar(); cdRefrescar(); return; }
-    if(t.dataset.tol){ D.tol=D.tol||{}; D.tol[t.dataset.tol]=t.value; cdGuardarTol(Object.assign({},D.tol)); cdGuardar(); cdRefrescar(); return; }
+    if(t.dataset.f){ D[t.dataset.f]=t.value; cdLog('otro','',t.dataset.f,({obs:'Observaciones',fecha:'Fecha'}[t.dataset.f]||t.dataset.f)+': '+t.value); cdGuardar(); return; }
+    if(t.dataset.teol){ D.teo=D.teo||{}; D.teo[t.dataset.teol]=t.value; cdLog('otro','','teo'+t.dataset.teol,'Medida teórica del local ('+({p:'piso',c:'cielo'}[t.dataset.teol]||t.dataset.teol)+'): '+t.value); cdGuardar(); cdRefrescar(); return; }
+    if(t.dataset.tol){ D.tol=D.tol||{}; D.tol[t.dataset.tol]=t.value; cdLog('otro','','tol'+t.dataset.tol,'Tolerancia ('+({m:'distancia',p:'piso',c:'cielo',pl:'plomo',e:'escuadra'}[t.dataset.tol]||t.dataset.tol)+'): '+t.value); cdGuardarTol(Object.assign({},D.tol)); cdGuardar(); cdRefrescar(); return; }
     const k=t.dataset.k; if(!k) return; const a=k.split('|');
-    if(a[0]==='ec'){ D.esq[a[1]]=D.esq[a[1]]||{}; D.esq[a[1]].com=t.value; cdGuardar(); return; }
-    if(a[1]==='com'){ D.pc[a[0]]=D.pc[a[0]]||{}; D.pc[a[0]].com=t.value; cdGuardar(); return; }
+    if(a[0]==='ec'){ D.esq[a[1]]=D.esq[a[1]]||{}; D.esq[a[1]].com=t.value; cdLog('esq',a[1],'com','Comentario: '+t.value); cdGuardar(); return; }
+    if(a[1]==='com'){ D.pc[a[0]]=D.pc[a[0]]||{}; D.pc[a[0]].com=t.value; cdLog('pc',a[0],'com','Comentario: '+t.value); cdGuardar(); return; }
+    if(a[0]==='e') cdLog('esq',a[1],'v','Medición: '+t.value);
+    else if(a[1]==='pl') cdLog('pc',a[0],'pl','Plomo: '+t.value);
+    else if(a[1]==='teo') cdLog('pc',a[0],'teo','Distancia teórica: '+t.value);
+    else if(a[1]==='p'||a[1]==='c') cdLog('pc',a[0],a[1],(a[1]==='p'?'Piso':'Cielo')+': '+t.value);
+    else { const d0=(D.pc[a[0]]||{})[a[1]]||['','','']; const vs=[0,1,2].map(z=>z===+a[2]?t.value:(d0[z]||'')); cdLog('pc',a[0],a[1],'Distancias: '+vs.map(v=>v||'—').join(' · ')); }
     if(a[0]==='e'){ D.esq[a[1]]=D.esq[a[1]]||{}; D.esq[a[1]].v=t.value; }
     else if(a[1]==='pl'){ D.pc[a[0]]=D.pc[a[0]]||{}; D.pc[a[0]].pl=t.value; }
     else if(a[1]==='teo'){ D.pc[a[0]]=D.pc[a[0]]||{}; D.pc[a[0]].teo=t.value; const sm=t.parentNode.querySelector('small'); if(sm) sm.textContent=cdMts(t.value)!=null?'las distancias se comparan con esta medida':'opcional · vacía: se comparan con el promedio'; }
@@ -4730,6 +4747,10 @@ function cdPvArmar(){ const L=document.getElementById('cdlam'); if(!L) return; c
     if(lleno()){ cuerpo.removeChild(cd); const hj=hoja(false); cuerpo=hj.querySelector('.pvcu'); cuerpo.appendChild(cd); } }
   const fi=document.createElement('div'); fi.className='pvfir'; const fimg=cdFirmaImg(); fi.innerHTML='<div><span class="ln">'+(fimg?'<img src="'+fimg+'" alt="firma">':'')+'</span><span class="fl">Firma<span class="pvfb"><button data-cdfir="firmar">✍ '+(fimg?'Cambiar firma':'Firmar')+'</button>'+(fimg?'<button data-cdfir="quitar">Quitar</button>':(cdProtSel().ed.sinFirma&&v2perfilDe(CDV.user).firma?'<button data-cdfir="perfil">Usar mi firma</button>':''))+'</span></span></div><div><span class="nm">'+cdPe('firma',cdFirma(),'Nombre y apellido')+'</span><span>Aclaración</span></div>';
   cuerpo.appendChild(fi); if(lleno()){ cuerpo.removeChild(fi); const hj=hoja(false); cuerpo=hj.querySelector('.pvcu'); cuerpo.appendChild(fi); }
+  // control de cambios: quién cambió cada cosa
+  const lg=cdLogFilas(); if(lg.length){ let tb=null; const nueva=()=>{ const w=document.createElement('div'); w.className='pvlog'; w.innerHTML='<b>Control de cambios</b><table><thead><tr><th>Fecha</th><th>Persona</th><th>Elemento</th><th>Cambio</th></tr></thead><tbody></tbody></table>'; cuerpo.appendChild(w); tb=w.querySelector('tbody'); return w; };
+    let w=nueva(); lg.forEach(h=>{ const tr=document.createElement('tr'); tr.innerHTML='<td>'+cdEsc(h.fecha)+'</td><td>'+cdEsc(h.por)+'</td><td>'+cdEsc(h.el)+'</td><td>'+cdEsc(h.txt)+'</td>'; tb.appendChild(tr);
+      if(lleno()){ tb.removeChild(tr); if(!tb.children.length) cuerpo.removeChild(w); const hj=hoja(false); cuerpo=hj.querySelector('.pvcu'); w=nueva(); tb.appendChild(tr); } }); }
   const hs=L.querySelectorAll('.hoja.pv'); hs.forEach((h,i)=>{ h.querySelector('.pvpie').textContent='Control dimensional · '+loc+' · Hoja '+(i+1)+' de '+hs.length; });
   L.style.position=''; L.style.left=''; cdPvZoom(); }
 function cdTolTxt(S){ const usa={DISTANCIA:'m',PISO:'p',CIELO:'c',PLOMO:'pl',ESCUADRA:'e'}; return CD_TOLK.filter(t=>CD_TIPOS.some(x=>S.tipos[x]&&usa[x]===t[0])).map(t=>{ const v=cdTolDe(CDV.D,t[0]); return t[1]+' '+(v==null?'—':'±'+cdF1(v)+' mm'); }).join(' · ')||'—'; }
@@ -4806,6 +4827,11 @@ async function cdPdf(){ const Lb=await cargarPdfLib(); if(!Lb) throw new Error('
       const hM=mm(13), wM=mm(60), k=Math.min(hM/im.height,wM/im.width); pg.drawImage(im,{x:fx+mm(2),y:y+1,width:im.width*k,height:im.height*k}); }catch(e){ console.warn('firma',e); } }
   pg.drawLine({start:{x:fx,y},end:{x:A4[0]-MX,y},thickness:0.85,color:NE}); tx(pg,'Firma',fx,y-mm(3.5),{size:8,c:OSC});
   y-=mm(10); tx(pg,cdFirma(),fx,y+1.5,{size:9}); pg.drawLine({start:{x:fx,y:y-1},end:{x:A4[0]-MX,y:y-1},thickness:0.85,color:NE}); tx(pg,'Aclaración',fx,y-mm(4.5),{size:8,c:OSC});
+  // control de cambios: quién cambió cada cosa
+  const lg=cdLogFilas(); if(lg.length){ const cwL=[mm(28),mm(40),mm(26),W-mm(94)], cab=()=>{ let x=MX; ['Fecha','Persona','Elemento','Cambio'].forEach((t,j)=>{ tx(pg,t,x+1,y,{b:true,size:7}); x+=cwL[j]; }); y-=mm(1.2); pg.drawLine({start:{x:MX,y},end:{x:A4[0]-MX,y},thickness:0.5,color:rgb(0.7,0.74,0.8)}); y-=mm(3.4); };
+    y-=mm(10); if(y-mm(14)<piso){ ({pg,y}=hoja(false)); y-=mm(2); } tx(pg,'Control de cambios',MX,y,{b:true,size:8.5}); y-=mm(5); cab();
+    lg.forEach(h=>{ const ls=wrap(h.txt,7,fR,cwL[3]-2); const alto=ls.length*mm(3.2); if(y-alto<piso){ ({pg,y}=hoja(false)); y-=mm(2); cab(); }
+      let x=MX; [h.fecha,h.por,h.el].forEach((t,j)=>{ tx(pg,t,x+1,y,{size:7}); x+=cwL[j]; }); ls.forEach((l,j)=>tx(pg,l,x+1,y-j*mm(3.2),{size:7})); y-=alto+mm(0.8); }); }
   pages.forEach((p,i)=>{ p.drawLine({start:{x:MX,y:MY+mm(4)},end:{x:A4[0]-MX,y:MY+mm(4)},thickness:0.5,color:rgb(0.8,0.84,0.88)}); tx(p,'Control dimensional · '+loc+' · Hoja '+(i+1)+' de '+pages.length,A4[0]-MX,MY+mm(1),{size:6.8,c:GR,al:'r'}); });
   pdf.setTitle('Control dimensional '+l.numero); pdf.setAuthor(cdFirma()||'');
   return await pdf.save(); }
