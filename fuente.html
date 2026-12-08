@@ -1287,6 +1287,8 @@ body.wfija .planolayout:not(.s3)>.planoside{position:sticky;top:calc(var(--hdrh,
 #cdp .gr.com input{text-align:left}
 .pv .pvcoms{margin-top:2mm;font-size:2.6mm}
 .pv .pvlog{margin-top:6mm;font-size:2.5mm}
+.pv.cdint{background:#fff;border:1px dashed #94a3b8;border-radius:2mm;padding:1mm 5mm 4mm;margin-top:8mm;font-family:Calibri,"Segoe UI",Arial,sans-serif;color:#1f2937}
+.pv.cdint b small{font-weight:400;color:#64748b}
 .pv .pvlog b{display:block;margin-bottom:1mm;font-size:2.9mm}
 .pv .pvlog table{width:100%;border-collapse:collapse}
 .pv .pvlog th{text-align:left;font-weight:700;border-bottom:.2mm solid #94a3b8;padding:.6mm 1mm}
@@ -4769,10 +4771,8 @@ function cdPvArmar(){ const L=document.getElementById('cdlam'); if(!L) return; c
     if(lleno()){ cuerpo.removeChild(cd); const hj=hoja(false); cuerpo=hj.querySelector('.pvcu'); cuerpo.appendChild(cd); } }
   const fi=document.createElement('div'); fi.className='pvfir'; const fimg=cdFirmaImg(); fi.innerHTML='<div><span class="ln">'+(fimg?'<img src="'+fimg+'" alt="firma">':'')+'</span><span class="fl">Firma<span class="pvfb"><button data-cdfir="firmar">✍ '+(fimg?'Cambiar firma':'Firmar')+'</button>'+(fimg?'<button data-cdfir="quitar">Quitar</button>':(cdProtSel().ed.sinFirma&&v2perfilDe(CDV.user).firma?'<button data-cdfir="perfil">Usar mi firma</button>':''))+'</span></span></div><div><span class="nm">'+cdPe('firma',cdFirma(),'Nombre y apellido')+'</span><span>Aclaración</span></div>';
   cuerpo.appendChild(fi); if(lleno()){ cuerpo.removeChild(fi); const hj=hoja(false); cuerpo=hj.querySelector('.pvcu'); cuerpo.appendChild(fi); }
-  // control de cambios: quién cambió cada cosa
-  const lg=cdLogFilas(); if(lg.length){ let tb=null; const nueva=()=>{ const w=document.createElement('div'); w.className='pvlog'; w.innerHTML='<b>Control de cambios</b><table><thead><tr><th>Fecha</th><th>Persona</th><th>Elemento</th><th>Cambio</th></tr></thead><tbody></tbody></table>'; cuerpo.appendChild(w); tb=w.querySelector('tbody'); return w; };
-    let w=nueva(); lg.forEach(h=>{ const tr=document.createElement('tr'); tr.innerHTML='<td>'+cdEsc(h.fecha)+'</td><td>'+cdEsc(h.por)+'</td><td>'+cdEsc(h.el)+'</td><td>'+cdEsc(h.txt)+'</td>'; tb.appendChild(tr);
-      if(lleno()){ tb.removeChild(tr); if(!tb.children.length) cuerpo.removeChild(w); const hj=hoja(false); cuerpo=hj.querySelector('.pvcu'); w=nueva(); tb.appendChild(tr); } }); }
+  // control de cambios (interno: se ve acá, debajo de las hojas; no sale en el PDF)
+  const lg=cdLogFilas(); if(lg.length){ const w=document.createElement('div'); w.className='pv cdint'; w.innerHTML='<div class="pvlog"><b>Control de cambios <small>· interno, no sale en el PDF</small></b><table><thead><tr><th>Fecha</th><th>Persona</th><th>Elemento</th><th>Cambio</th></tr></thead><tbody>'+lg.map(h=>'<tr><td>'+cdEsc(h.fecha)+'</td><td>'+cdEsc(h.por)+'</td><td>'+cdEsc(h.el)+'</td><td>'+cdEsc(h.txt)+'</td></tr>').join('')+'</tbody></table></div>'; L.appendChild(w); }
   const hs=L.querySelectorAll('.hoja.pv'); hs.forEach((h,i)=>{ h.querySelector('.pvpie').textContent='Control dimensional · '+loc+' · Hoja '+(i+1)+' de '+hs.length; });
   L.style.position=''; L.style.left=''; cdPvZoom(); }
 function cdTolTxt(S){ const usa={DISTANCIA:'m',PISO:'p',CIELO:'c',PLOMO:'pl',ESCUADRA:'e'}; return CD_TOLK.filter(t=>CD_TIPOS.some(x=>S.tipos[x]&&usa[x]===t[0])).map(t=>{ const v=cdTolDe(CDV.D,t[0]); return t[1]+' '+(v==null?'—':'±'+cdF1(v)+' mm'); }).join(' · ')||'—'; }
@@ -4849,11 +4849,6 @@ async function cdPdf(){ const Lb=await cargarPdfLib(); if(!Lb) throw new Error('
       const hM=mm(13), wM=mm(60), k=Math.min(hM/im.height,wM/im.width); pg.drawImage(im,{x:fx+mm(2),y:y+1,width:im.width*k,height:im.height*k}); }catch(e){ console.warn('firma',e); } }
   pg.drawLine({start:{x:fx,y},end:{x:A4[0]-MX,y},thickness:0.85,color:NE}); tx(pg,'Firma',fx,y-mm(3.5),{size:8,c:OSC});
   y-=mm(10); tx(pg,cdFirma(),fx,y+1.5,{size:9}); pg.drawLine({start:{x:fx,y:y-1},end:{x:A4[0]-MX,y:y-1},thickness:0.85,color:NE}); tx(pg,'Aclaración',fx,y-mm(4.5),{size:8,c:OSC});
-  // control de cambios: quién cambió cada cosa
-  const lg=cdLogFilas(); if(lg.length){ const cwL=[mm(28),mm(40),mm(26),W-mm(94)], cab=()=>{ let x=MX; ['Fecha','Persona','Elemento','Cambio'].forEach((t,j)=>{ tx(pg,t,x+1,y,{b:true,size:7}); x+=cwL[j]; }); y-=mm(1.2); pg.drawLine({start:{x:MX,y},end:{x:A4[0]-MX,y},thickness:0.5,color:rgb(0.7,0.74,0.8)}); y-=mm(3.4); };
-    y-=mm(10); if(y-mm(14)<piso){ ({pg,y}=hoja(false)); y-=mm(2); } tx(pg,'Control de cambios',MX,y,{b:true,size:8.5}); y-=mm(5); cab();
-    lg.forEach(h=>{ const ls=wrap(h.txt,7,fR,cwL[3]-2); const alto=ls.length*mm(3.2); if(y-alto<piso){ ({pg,y}=hoja(false)); y-=mm(2); cab(); }
-      let x=MX; [h.fecha,h.por,h.el].forEach((t,j)=>{ tx(pg,t,x+1,y,{size:7}); x+=cwL[j]; }); ls.forEach((l,j)=>tx(pg,l,x+1,y-j*mm(3.2),{size:7})); y-=alto+mm(0.8); }); }
   pages.forEach((p,i)=>{ p.drawLine({start:{x:MX,y:MY+mm(4)},end:{x:A4[0]-MX,y:MY+mm(4)},thickness:0.5,color:rgb(0.8,0.84,0.88)}); tx(p,'Control dimensional · '+loc+' · Hoja '+(i+1)+' de '+pages.length,A4[0]-MX,MY+mm(1),{size:6.8,c:GR,al:'r'}); });
   pdf.setTitle('Control dimensional '+l.numero); pdf.setAuthor(cdFirma()||'');
   return await pdf.save(); }
