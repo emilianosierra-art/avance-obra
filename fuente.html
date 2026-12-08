@@ -1105,6 +1105,10 @@ body.wfija .planolayout:not(.s3)>.planoside{position:sticky;top:calc(var(--hdrh,
 .fv2 .lnk{border:0;background:transparent;color:#1d4ed8;font-weight:700;font-size:12px;cursor:pointer;padding:0}
 .fv2 .fotos{display:flex;gap:8px;flex-wrap:wrap}
 .fv2 .fotos figure{margin:0;display:flex;flex-direction:column;gap:2px;font-size:11px;color:#475569;max-width:160px}
+.fv2 .fotos figure input[data-fedit]{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:6px;padding:4px 6px;font-size:12px}
+.fv2 .fotos figure .frow{display:flex;gap:4px;margin-top:2px}
+.fv2 .fotos figure .frow .cbtn{font-size:11px;padding:2px 6px;cursor:pointer}
+.fv2 .fotos figure.fpend img{outline:2px dashed #f59e0b;outline-offset:1px}
 .fv2 .docrow{display:flex;gap:8px;align-items:center;font-size:12.5px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:6px 8px;flex-wrap:wrap}
 .fv2 .docrow b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fv2 .cat{font-size:10.5px;font-weight:800;background:#e0ecff;color:#1e3a5f;border-radius:99px;padding:1px 7px}
@@ -2110,6 +2114,11 @@ function useAdj(local_id){
       (o.otros||[]).forEach(lid=>{ const x=v2itemEnOtro(lid,base,o.tipo); if(x){ const b=v2enlazar(f,Object.assign({},base,x)); if(b) nuevos.push(b); } });
       if(V2REAL()&&nuevos.length){ const r=await getSB().from('av_adjuntos').insert(nuevos.map(v2filaAdj)); if(r.error) return v2err(r.error,"enlazar el documento"); }
       avisar(); },
+    editarFoto:async(id,desc)=>{ const x=v2adj.list.find(a=>a.id===id); if(!x) return;
+      if(V2REAL()){ const r=await getSB().from('av_adjuntos').update({descr:desc||null}).eq('id',id).select('id');
+        if(r.error||!(r.data||[]).length){ const d=await getSB().from('av_adjuntos').delete().eq('id',id); if(d.error) return v2err(d.error,"cambiar la descripción de la foto");
+          const n=await getSB().from('av_adjuntos').insert(v2filaAdj(Object.assign({},x,{desc}))); if(n.error) return v2err(n.error,"cambiar la descripción de la foto"); } }
+      v2adj.list=v2adj.list.map(a=>a.id===id?Object.assign({},a,{desc}):a); avisar(); },
     quitar:id=>{ if(V2REAL()) getSB().from('av_adjuntos').delete().eq('id',id).then(r=>{ if(r.error) v2err(r.error,"quitar el adjunto"); });
       v2adj.list=v2adj.list.filter(a=>a.id!==id); if(CLON&&String(id).indexOf("ens_")===0) v2adj.quit.add(id); avisar(); } };   // quita el enlace; el archivo queda en la carpeta
   return [lst,ops];
@@ -4565,11 +4574,11 @@ async function cdGenerar(){ const S=cdProtSel(); if(!S.adj&&!S.bajar){ cdAviso('
   catch(err){ alert('No se pudo generar el protocolo: '+(err&&err.message||err)); }
   if(b){ b.disabled=false; b.textContent='Generar'; } }
 
-function FichaV2({draft,mutar,editable,user,local,filtro,adj,adjOps,orden,onInforme,vista,onCDim}){
+function FichaV2({draft,mutar,editable,user,local,filtro,adj,adjOps,fotoOps,orden,onInforme,vista,onCDim}){
   const ref=useRef(null);
   const comCtx=React.useContext(ComCtx);
   const ui=useRef({vista:vista||"porT",excep:new Set(),modo:"normal",panel:null,verTodo:false,etTab:null,pasoSel:null,resumen:null,resTag:"",undo:null,imgPend:null});
-  const props={draft,mutar,editable,user,local,filtro,adj,adjOps,comCtx,onInforme,onCDim};
+  const props={draft,mutar,editable,user,local,filtro,adj,adjOps,fotoOps,comCtx,onInforme,onCDim};
   const pRef=useRef(props); pRef.current=props;
   const [tick,setTick]=useState(0);
   const redraw=()=>setTick(t=>t+1);
@@ -4802,7 +4811,10 @@ function v2panel(key,P,U,coms,adjL){
   if(pn.tipo==="foto"){
     h+=`<div class="pan-t"><span>Fotos de la inspección (General)</span><button data-cerrarpanel data-tip="Cerrar">✕</button></div>`;
     const L=adjL.filter(a=>a.tipo==="foto"&&a.ref===cx.ref&&a.el===v2aid(cx.el));
-    h+=L.length?`<div class="fotos">${L.map(f=>`<figure><img src="${f.url}" alt=""><figcaption>${v2esc(f.desc||"Sin descripción")}<br><span class="qc">${v2esc(f.por)} · ${f.cuando}</span></figcaption></figure>`).join("")}</div>`:`<div class="mq-vacio" style="padding:0">Sin fotos. Son las que van al reporte.</div>`;
+    const edF=P.editable&&P.fotoOps;
+    h+=L.length?`<div class="fotos">${L.map(f=>`<figure${f.pend?' class="fpend"':''}><img src="${f.url}" alt="">${edF?`<figcaption><input type="text" data-fedit="${v2esc(f.id)}" value="${v2esc(f.desc||"")}" placeholder="Descripción (opcional)"><span class="qc">${v2esc(f.por)} · ${f.cuando}${f.pend?' · <b>sin guardar</b>':''}</span>
+        <span class="frow"><label class="cbtn" data-tip="Reemplazar por otra foto">⟳ Cambiar<input type="file" accept="image/*" data-fcamb="${v2esc(f.id)}" hidden></label><button class="cbtn" data-fdel="${v2esc(f.id)}" data-tip="Quitar esta foto">🗑 Quitar</button></span></figcaption>`
+        :`<figcaption>${v2esc(f.desc||"Sin descripción")}<br><span class="qc">${v2esc(f.por)} · ${f.cuando}</span></figcaption>`}</figure>`).join("")}</div>`:`<div class="mq-vacio" style="padding:0">Sin fotos. Son las que van al reporte.</div>`;
     if(P.editable) h+=`<input type="text" data-fdesc="1" placeholder="Descripción (opcional)"><div class="pan-row"><label class="filebtn">📷 Sacar o elegir foto<input type="file" accept="image/*" capture="environment" data-subirfoto="1" hidden></label></div>`;
   }
   if(pn.tipo==="doc"){
@@ -5253,6 +5265,7 @@ function v2click(e,P,U,redraw,root){
     if(!same) setTimeout(()=>{ const el=document.querySelector(".fv2 .pan")||document.querySelector(".pan"); if(el){ el.style.scrollMarginTop="150px"; el.scrollIntoView({behavior:"smooth",block:"start"}); } },60);
     return; }
   if(g("[data-cerrarpanel]")){ U.panel=null; redraw(); return; }
+  { const fd=g("[data-fdel]"); if(fd&&P.fotoOps){ P.fotoOps.quitar(fd.dataset.fdel); return; } }
   const pb=g("[data-publicar]"); if(pb){ const ta=root.querySelector("[data-ctxt]"); const tx=(ta&&ta.value||"").trim(); if(!tx&&!U.imgPend) return; const cx=U.panel.ctx; pb.disabled=true;
     (async()=>{ try{ let foto=null; if(U.imgPend) foto=await apiSubirFoto(P.local.local_id,U.imgPend);
       const r=await apiComentar({local_id:P.local.local_id,parte_id:cx.pid,ref:cx.ref,texto:tx,foto_path:foto});
@@ -5301,6 +5314,11 @@ function v2change(e,P,U,redraw,root){
       const items=(RUBROS_TERM[p.tipo]||{})[rub]||[];
       f.grupos[0].tareas.push({id:nid("t_"),nombre:rub,estado:"Sin realizar",comentario:"",fila:p.tipo==="TABIQUE"?"A":undefined,subtareas:items.map(n=>({id:nid("s_"),nombre:n,grupo:null,estado:"Sin realizar",comentario:""}))}); })); return; }
   if(s.dataset.cimg&&s.files[0]){ U.imgPend=s.files[0]; const x=root.querySelector("[data-cimgn]"); if(x) x.textContent=s.files[0].name; return; }
+  if(s.dataset.fedit!=null&&P.fotoOps){ P.fotoOps.desc(s.dataset.fedit,s.value); return; }
+  if(s.dataset.fcamb&&s.files[0]&&P.fotoOps){ const f=(P.adj||[]).find(a=>a.id===s.dataset.fcamb); if(!f) return; const fl=s.files[0];
+    P.fotoOps.quitar(f.id); P.fotoOps.alta({el:f.el,ref:f.ref,file:fl,desc:f.desc||"",por:(P.user&&P.user.nombre)||"",cuando:v2ahora()}); return; }
+  if(s.dataset.subirfoto&&s.files[0]&&P.fotoOps){ const cx=U.panel.ctx; const d=root.querySelector("[data-fdesc]");
+    P.fotoOps.alta({el:v2aid(cx.el),ref:cx.ref,file:s.files[0],desc:d&&d.value||"",por:(P.user&&P.user.nombre)||"",cuando:v2ahora()}); return; }
   if(s.dataset.subirfoto&&s.files[0]){ const cx=U.panel.ctx; const d=root.querySelector("[data-fdesc]");
     P.adjOps.agregarFoto({el:v2aid(cx.el),ref:cx.ref,file:s.files[0],desc:d&&d.value||"",por:(P.user&&P.user.nombre)||"",cuando:v2ahora()}).then(redraw); return; }
   if(s.dataset.subirdoc&&s.files[0]){ if(!v2tamOk(s.files[0])){ s.value=""; return; } U.subida=v2subidaNueva(P,U,root,{file:s.files[0]}); s.value=""; redraw(); return; }
@@ -5325,6 +5343,22 @@ function LocalDetail({local,data,user,onClose,onSaved,initialParte,foco,vecinos,
     const nd=rebaseDraft(draftRef.current,local); if(nd!==draftRef.current){ draftRef.current=nd; setDraft(nd); } },[local]);
   function mutar(fn){ const nd=JSON.parse(JSON.stringify(draftRef.current)); fn(nd.partes); draftRef.current=nd; setDraft(nd); setDirty(true); }
   const [adjL,adjOps]=useAdj(local.local_id);
+  // fotos de la inspección: subir, cambiar, quitar o cambiar la descripción queda pendiente como cualquier cambio y se aplica al tocar Guardar cambios
+  const FP0={alta:[],baja:[],desc:{}}; const [fPend,setFPend]=useState(FP0); const fPendRef=useRef(fPend); fPendRef.current=fPend;
+  useEffect(()=>{ setFPend(FP0); },[local.local_id]);
+  const adjVista=useMemo(()=>{ const q=fPend; if(!q.alta.length&&!q.baja.length&&!Object.keys(q.desc).length) return adjL;
+    return adjL.filter(a=>q.baja.indexOf(a.id)<0).map(a=>q.desc[a.id]!=null?Object.assign({},a,{desc:q.desc[a.id],pend:true}):a).concat(q.alta); },[adjL,fPend]);
+  const fotoOps={
+    alta:async o=>{ const b=await achicarFoto(o.file); const url=await new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(r.result); r.onerror=()=>rej(r.error); r.readAsDataURL(b); });
+      const x={id:nid("fp_"),local_id:local.local_id,tipo:"foto",el:o.el,ref:o.ref,desc:o.desc||"",por:o.por,cuando:o.cuando,url,file:o.file,pend:true,nueva:true};
+      setFPend(q=>({...q,alta:[...q.alta,x]})); setDirty(true); },
+    desc:(id,v)=>{ setFPend(q=>q.alta.some(a=>a.id===id)?{...q,alta:q.alta.map(a=>a.id===id?{...a,desc:v}:a)}:{...q,desc:{...q.desc,[id]:v}}); setDirty(true); },
+    quitar:id=>{ setFPend(q=>{ if(q.alta.some(a=>a.id===id)) return {...q,alta:q.alta.filter(a=>a.id!==id)}; const d={...q.desc}; delete d[id]; return {...q,baja:[...q.baja,id],desc:d}; }); setDirty(true); } };
+  async function aplicarFotos(){ const q=fPendRef.current; if(!q.alta.length&&!q.baja.length&&!Object.keys(q.desc).length) return;
+    for(const id of q.baja) adjOps.quitar(id);
+    for(const id of Object.keys(q.desc)) await adjOps.editarFoto(id,q.desc[id]);
+    for(const x of q.alta) await adjOps.agregarFoto({el:x.el,ref:x.ref,file:x.file,desc:x.desc,por:x.por,cuando:x.cuando});
+    setFPend(FP0); }
   const [ordenV2,setOrdenV2]=useState(null);   // v2: abrir un elemento / cerrar todo en la ficha
   const modalRef=useRef(null);
   // ventana del local en la compu: letra (zoom del contenido), posición (arrastrando el título) y tamaño (esquina) — se recuerdan en este navegador
@@ -5580,7 +5614,7 @@ function LocalDetail({local,data,user,onClose,onSaved,initialParte,foco,vecinos,
     const res=await apiPost({action:"guardar",email:user.email,local_id:local.local_id,
                              partes,borrar,cambios});
     setSaving(false);
-    if(res.ok){ setMsg("Guardado ✓"); setDirty(false); onSaved(draft); }
+    if(res.ok){ await aplicarFotos(); setMsg("Guardado ✓"); setDirty(false); onSaved(draft); }
     else setMsg("Error: "+errorGuardado(res.error));
     return res;
   }
@@ -5669,7 +5703,7 @@ function LocalDetail({local,data,user,onClose,onSaved,initialParte,foco,vecinos,
           {/* compu apaisada (ventana ancha): el plano del local va al costado y queda fijo mientras se recorre la ficha */}
           <div className={MATRIZ_V2&&!edit?"lv-split":""}>
           <div className={"lv-plan"+(esCelL?(verPlanCel?" celfijo":" celoff"):"")}><LocalPlan local={localP} draft={draftP} area={area} dims={dims} zoom={lpZoom} setZoom={setLpZoom} onParte={abrirParte} centro={lpCentro} fg={MATRIZ_V2?fgL:null}/></div>
-          {MATRIZ_V2 && !edit && <div className="lv-ficha"><FichaV2 draft={draft} mutar={mutar} editable={editable} user={user} local={local} filtro={fgL} adj={adjL} adjOps={adjOps} orden={ordenV2} onInforme={generarInforme} vista={vistaT} onCDim={ctx=>cdAbrirVista({local,data,user,ctx,adjOps,partes:draft.partes})}/></div>}
+          {MATRIZ_V2 && !edit && <div className="lv-ficha"><FichaV2 draft={draft} mutar={mutar} editable={editable} user={user} local={local} filtro={fgL} adj={adjVista} adjOps={adjOps} fotoOps={fotoOps} orden={ordenV2} onInforme={generarInforme} vista={vistaT} onCDim={ctx=>cdAbrirVista({local,data,user,ctx,adjOps,partes:draft.partes})}/></div>}
           </div>
           {!(MATRIZ_V2 && !edit) && fgL && !partes.some(pt=>hojasFiltradas(pt,fgL)!==null) && <div className="cvacio" style={{padding:"10px 4px"}}>Este local no tiene nada que coincida con el filtro. Tocá <b>Ver todo</b> para ver el local completo.</div>}
           {!(MATRIZ_V2 && !edit) && partes.map(pt=>{
