@@ -4307,8 +4307,18 @@ const cdNat=(x,y)=>String(x).localeCompare(String(y),'es',{numeric:true});
 /* guardado: en la prueba, en el equipo (clonDB) por local de la app */
 const cdLS=k=>{ try{ return JSON.parse(store.get('av_'+k)||'null'); }catch(e){ return null; } };
 /* app real: todo el control dimensional en av_config ("control_dim": {local_id: datos}); al guardar se lee lo último y se cambia solo este local */
+/* control dimensional en la app real: cada persona guarda su copia en av_adjuntos (tipo "cd", una fila por local y por persona; lo pueden escribir
+   los editores, no solo el admin) y al abrir se toma la más nueva de todas. Lo viejo de av_config (control_dim, solo admin) se sigue leyendo. */
 async function cdLeerReal(){ try{ const r=await getSB().from('av_config').select('valor').eq('clave','control_dim').maybeSingle(); return (r&&r.data&&r.data.valor)||{}; }catch(e){ return {}; } }
-async function cdCargar(lid){ let D; if(CLON) D=await clonDB.get('cd:'+lid); else { const r=V2REAL()?(await cdLeerReal())[lid]:null, l=cdLS('cd:'+lid); D=(r&&l)?((+l.ts||0)>(+r.ts||0)?l:r):(r||l); }   /* lo más nuevo entre la app y este equipo */ D=D?JSON.parse(JSON.stringify(D)):{}; D.pcs=D.pcs||[]; D.pc=D.pc||{}; D.esq=D.esq||{}; D.prot=D.prot||{};
+async function cdLeerApp(lid){ let best=null;
+  try{ const r=await getSB().from('av_adjuntos').select('id,datos').eq('local_id',lid).eq('tipo','cd'); (r.data||[]).forEach(x=>{ const d=x.datos; if(d&&(!best||(+d.ts||0)>(+best.ts||0))) best=d; }); }catch(e){}
+  const v=(await cdLeerReal())[lid]; if(v&&(!best||(+v.ts||0)>(+best.ts||0))) best=v; return best; }
+const cdFilaId=lid=>{ const u=(CDV&&CDV.user&&(CDV.user.email||CDV.user.nombre))||"anon"; return "cd_"+lid+"_"+String(u).toLowerCase().replace(/[^a-z0-9]+/g,"").slice(0,40); };
+async function cdCargar(lid){ let D, subir=false;
+  if(CLON) D=await clonDB.get('cd:'+lid);
+  else { const r=V2REAL()?await cdLeerApp(lid):null, l=cdLS('cd:'+lid); D=(r&&l)?((+l.ts||0)>(+r.ts||0)?l:r):(r||l); subir=!!(V2REAL()&&l&&D===l&&(!r||(+l.ts||0)>(+r.ts||0))); }   /* lo más nuevo entre la app y este equipo */
+  D=D?JSON.parse(JSON.stringify(D)):{}; D.pcs=D.pcs||[]; D.pc=D.pc||{}; D.esq=D.esq||{}; D.prot=D.prot||{};
+  if(subir){ cdPend=[lid,JSON.parse(JSON.stringify(D))]; clearTimeout(cdT); cdT=setTimeout(cdSubir,300); }   // lo de este equipo que nunca llegó a la app, se sube ahora
   if(!D.tol){ const t=CLON?await clonDB.get('cd.tol'):cdLS('cd.tol'); D.tol=Object.assign({},t||{}); }
   if(!D.fecha) D.fecha=new Date().toISOString().slice(0,10); return D; }
 let cdT=null;
@@ -4316,8 +4326,13 @@ function cdGuardarD(lid,D){ D.ts=Date.now(); const c=JSON.parse(JSON.stringify(D
   try{ store.set('av_cd:'+lid,JSON.stringify(c)); }catch(e){}   // copia en el equipo, por si se corta la conexión
   if(!V2REAL()) return; clearTimeout(cdT); cdPend=[lid,c]; cdT=setTimeout(cdSubir,700); }
 let cdPend=null;
-async function cdSubir(){ clearTimeout(cdT); cdT=null; const p=cdPend; cdPend=null; if(!p||!V2REAL()) return; const todo=await cdLeerReal(); if(todo[p[0]]&&(+todo[p[0]].ts||0)>p[1].ts) return; todo[p[0]]=p[1];
-  const {error}=await getSB().rpc('av_guardar_config',{p_clave:'control_dim',p_valor:todo}); if(error&&!cdGuardarD.avisado){ cdGuardarD.avisado=true; cdAviso('No se pudo guardar en la app ('+error.message+'). Queda guardado en este equipo.'); } }
+async function cdSubir(){ clearTimeout(cdT); cdT=null; const p=cdPend; cdPend=null; if(!p||!V2REAL()) return;
+  const [lid,c]=p, sb=getSB(), id=cdFilaId(lid), por=(CDV&&CDV.user&&CDV.user.nombre)||null;
+  try{ let r=await sb.from('av_adjuntos').update({datos:c}).eq('id',id).select('id');
+    if(r.error||!(r.data||[]).length){ r=await sb.from('av_adjuntos').insert({id,local_id:lid,tipo:'cd',archivo_id:null,el:'CD',ref:'Control dimensional',item:null,rubro:null,cat:null,descr:null,por_nombre:por,datos:c});
+      if(r.error){ const d=await sb.from('av_adjuntos').delete().eq('id',id); r=d.error?d:await sb.from('av_adjuntos').insert({id,local_id:lid,tipo:'cd',archivo_id:null,el:'CD',ref:'Control dimensional',por_nombre:por,datos:c}); } }
+    if(r.error) throw r.error; cdGuardarD.avisado=false; }
+  catch(error){ if(!cdGuardarD.avisado){ cdGuardarD.avisado=true; cdAviso('No se pudo guardar en la app ('+(error.message||error)+'). Queda guardado en este equipo.'); } } }
 window.addEventListener('pagehide',()=>{ if(cdPend) cdSubir(); });
 function cdGuardarTol(t){ if(CLON) clonDB.set('cd.tol',t); else { try{ store.set('av_cd.tol',JSON.stringify(t)); }catch(e){} } }
 
@@ -4351,7 +4366,11 @@ function cdGeo(local,data){
     const fin=(T,u)=>{ const t=(X[0]-T.a[0])*u[0]+(X[1]-T.a[1])*u[1]; return t>T.L/2?T.cb:T.ca; };   // el quiebre tiene que unir las dos puntas con tramos cortos
     const ini=fin(A,ua), meta=fin(B,ub); let fr=[ini], vis={[ini]:1}, ok=false;
     for(let paso=0;paso<4&&!ok&&fr.length;paso++){ const nx=[]; fr.forEach(c=>esq[c].is.forEach(k=>{ if(!corto(k)) return; [tab[k].ca,tab[k].cb].forEach(c2=>{ if(c2===meta) ok=true; if(!vis[c2]){ vis[c2]=1; nx.push(c2); } }); })); fr=nx; }
-    if(!ok||ini===meta) return;
+    if(ini===meta) return;
+    if(!ok){ // sin tramos cortos de tabique entre las puntas (el quiebre es de otro muro): vale si las puntas están muy cerca y la esquina mira al local
+      const cerca=T=>Math.hypot(T.a[0]-X[0],T.a[1]-X[1])<Math.hypot(T.b[0]-X[0],T.b[1]-X[1])?T.a:T.b, pa=cerca(A), pb=cerca(B);
+      const bx=A.n[0]+B.n[0], by=A.n[1]+B.n[1], bl=Math.hypot(bx,by)||1;
+      if(!(Math.hypot(pa[0]-pb[0],pa[1]-pb[1])<=0.3&&den(X[0]+bx/bl*0.2,X[1]+by/bl*0.2))) return; }
     esq.forEach(e=>{ if(Math.hypot(e.p[0]-X[0],e.p[1]-X[1])<0.3&&e.is.every(k=>k===i||k===j||corto(k))) e.ang=false; });   // los quiebres chicos dejan de ser esquinas
     let dx=A.n[0]+B.n[0], dy=A.n[1]+B.n[1], L=Math.hypot(dx,dy)||1; const Ts=[A.T,B.T].filter((v,k,z)=>z.indexOf(v)===k).sort((m,n)=>m-n);
     esq.push({p:X,ts:Ts,is:[i,j],d:[dx/L,dy/L],ang:true,punta:true});
