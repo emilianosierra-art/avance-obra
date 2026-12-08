@@ -510,6 +510,27 @@
 .modal.ia .mbody{display:flex;flex-direction:column;gap:6px}
 .modal.ia h4{margin:12px 0 2px;font-size:12.5px;text-transform:uppercase;letter-spacing:.4px;color:#2f5d8f;border-bottom:1px solid var(--line);padding-bottom:4px}
 .ia-top{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.mp{display:flex;flex-direction:column;gap:6px}
+.mp-ley{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:#334155}
+.mp-ley i{font-style:normal;font-size:15px;font-weight:700}
+.mp-w{overflow:auto;max-height:62vh;border:1px solid var(--line);border-radius:10px}
+.mp table{border-collapse:separate;border-spacing:0;width:100%;font-size:13px}
+.mp th{position:sticky;top:0;background:#f1f5f9;color:#1e3a5f;font-size:11.5px;text-transform:uppercase;letter-spacing:.3px;padding:5px 4px;border-bottom:1px solid var(--line);z-index:1}
+.mp thead tr:nth-child(2) th{top:24px}
+.mp th.mp-et{font-size:11px;min-width:30px}
+.mp td{padding:3px 4px;border-bottom:1px solid #eef2f7;text-align:center}
+.mp td.mp-loc,.mp th.mp-loc{text-align:left;position:sticky;left:0;background:#fff;z-index:2;white-space:nowrap;max-width:230px;overflow:hidden;text-overflow:ellipsis}
+.mp th.mp-loc{background:#f1f5f9;z-index:3}
+.mp td.mp-loc button{border:0;background:none;padding:0;font:inherit;color:#1d4ed8;cursor:pointer;text-align:left}
+.mp tr.mp-sec td{background:#e8eef6;color:#1e3a5f;font-weight:800;font-size:11.5px;text-transform:uppercase;letter-spacing:.4px;text-align:left;position:static}
+.mp .mp-sep{border-left:2px solid #cbd5e1}
+.mp td.mp-c{line-height:1}
+.mpd{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid currentColor;box-sizing:border-box;vertical-align:middle}
+.mpd.mp-I{background:conic-gradient(currentColor 0 25%,transparent 0)}
+.mpd.mp-P{background:conic-gradient(currentColor 0 50%,transparent 0)}
+.mpd.mp-C{background:currentColor}
+.mpd.mp-na{border:0;border-radius:2px;width:10px;height:2px;background:currentColor}
+.mp-S{color:#94a3b8}.mp-I{color:#f59e0b}.mp-P{color:#2563eb}.mp-C{color:#16a34a}.mp-na{color:#cbd5e1}
 .ia-top select{border:1px solid var(--line);border-radius:8px;padding:8px;font-size:14px;background:#fff}
 .ia-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .ia-kpis div{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center;display:flex;flex-direction:column;gap:2px}
@@ -588,6 +609,16 @@
 .planolayout.s3>.planoside{display:flex;flex-direction:column;gap:6px;flex:0 0 var(--s3lista,230px);overflow:auto;background:#fff;border-radius:14px;box-shadow:var(--shadow);padding:10px}
 .planolayout.s3 .planowrap img{width:auto;max-width:100%}
 .lv-embed{flex:1 1 auto;min-width:0;display:flex}
+.mpanel{flex:1;min-width:0;background:#fff;border-radius:14px;box-shadow:var(--shadow);padding:12px;display:flex;flex-direction:column;gap:8px;box-sizing:border-box;height:calc(100vh / var(--z,1) - var(--hdrh,0px) - 22px)}
+.mpanel .mp{flex:1;min-height:0}
+.mpf{display:flex;gap:8px 14px;align-items:center;flex-wrap:wrap}
+.mpf-g{display:inline-flex;align-items:center;gap:4px}
+.mpf-l{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);margin-right:2px}
+.mpf-g button{border:1px solid var(--line);background:#fff;color:var(--ink);min-width:32px;height:30px;border-radius:8px;font-size:13px;font-weight:800;cursor:pointer;padding:0 8px}
+.mpf-g button.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.mpf-x{border:1px solid var(--line);background:#fff;color:#b91c1c;border-radius:8px;height:30px;padding:0 10px;font-size:12.5px;font-weight:700;cursor:pointer}
+.mpf-x:disabled{color:var(--muted);cursor:default;opacity:.6}
+.mpanel .mp-w{flex:1;min-height:0;max-height:none}
 .modal.local.embed{max-width:none;width:100%;height:calc(100vh / var(--z,1) - var(--hdrh,0px) - 22px);max-height:none;border-radius:14px;box-shadow:var(--shadow);resize:none}
 .planolayout.s3>.planocol,.planolayout.s3>.lv-embed,.planolayout.s3>.planoside{position:sticky;top:calc(var(--hdrh,0px) + 10px)}
 .planolayout.s3>.planoside{max-height:calc(100vh / var(--z,1) - var(--hdrh,0px) - 22px)}
@@ -779,6 +810,7 @@
 .app.movil .bnav .bn-um .um{height:26px;display:flex;align-items:center}
 .ico-l{display:inline-block;vertical-align:middle;flex:none}
 .wtop .winf button{display:inline-flex;align-items:center;gap:6px}
+.wtop .winf button.on{background:#e0ecff;border-color:var(--brand2);color:var(--brand)}
 .fh-list .btn{display:flex;align-items:center;justify-content:center;gap:8px}
 .mtop .mfil{display:inline-flex;align-items:center;justify-content:center}
 .app.movil .bnav .bn-um .um-av{flex:none;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;padding:0;border-radius:50%;background:#f59e0b;color:#1c1917;border:2px solid #e2e8f0;font-size:11.5px;font-weight:800}
@@ -2414,6 +2446,7 @@ function v2guardarPerfil(u){ if(!V2REAL()||!u) return; const p=v2perfilDe(u);
 function v2perfilDe(u){ return (u&&v2perfiles[u.email])||{titulo:"",firma:null}; }
 /* v2: íconos de línea propios (los emojis se ven distintos en cada celular / compu) */
 const ICO_P={
+  mapa:"M3 4h18v16H3z M3 9h18 M3 14.5h18 M9 4v16",
   plano:"M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z M9 3v15 M15 6v15",
   locales:"M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z",
   avance:"M4 20V10 M10 20V4 M16 20v-7 M22 20H2",
@@ -3166,8 +3199,65 @@ async function iaPDF({data,R,titulo,fg,user}){
   pdf.setTitle("Informe de avance · "+titulo);
   return pdf.save();
 }
-function InformeAvancePanel({data,user,modulo,nivel,filtro,opc,onClose}){
+/* mapa por local (como el seguimiento de planes de acción): solado, tabiques (combinada) y cielorraso, una columna por etapa.
+   Estado sobre los elementos de ese tipo en el local (cada tabique, cada cielorraso): todos al 100% = Completo; alguno al 100% = Parcial;
+   algo cargado = Iniciado; nada = Sin iniciar. Todo No aplica = No aplica; sin ese elemento o sin esa etapa = vacío. */
+const MAPA_EST={S:{s:"○",t:"Sin iniciar"},I:{s:"◔",t:"Iniciado"},P:{s:"◑",t:"Parcial"},C:{s:"●",t:"Completo"},na:{s:"–",t:"No aplica"}};
+function mapaKs(el,et,fg){ const E=v2estructura(el,et); if(!E) return null; const ks=[]; const rub=fg&&fg.rubros&&fg.rubros.length?fg.rubros.map(normNom):null;
+  E.subetapas.forEach(S=>S.rubros.forEach(R=>{ if(rub&&rub.indexOf(normNom(R.nombre))<0&&rub.indexOf(normNom(S.nombre))<0) return; const F=v2filas(el,et,S.nombre,R.nombre); (el.ts?F.filas:F).forEach(f=>v2hojas(f,et,S.nombre,R.nombre).forEach(x=>ks.push(...x.all()))); })); return ks; }
+function mapaEstado(local,tipo,et,fg){
+  const els=tipo==="TABIQUE"?v2elementos(local.partes||[],"porT").filter(e=>e.tid):v2elementos(local.partes||[]).filter(e=>e.tipo===tipo);
+  let hay=false; const ps=[];
+  els.forEach(e=>{ const ks=mapaKs(e,et,fg); if(!ks||!ks.length) return; hay=true; const p=v2pct(ks); if(p===null) return;
+    ps.push({p,ini:ks.some(k=>k==="Iniciado"||k==="Terminado")}); });
+  if(!hay) return null; if(!ps.length) return "na";
+  const comp=ps.filter(x=>x.p===100).length;
+  return comp===ps.length?"C":comp>0?"P":ps.some(x=>x.p>0||x.ini)?"I":"S"; }
+function MapaLocales({locs,fg,onIr}){
+  const tipos=["SOLADO","TABIQUE","CIELORRASO"].filter(t=>!fg.elementos.length||fg.elementos.indexOf(t)>=0);
+  const ets=V2_ETAPAS.map((et,i)=>({et,n:i+1})).filter(x=>!fg.etapas.length||fg.etapas.indexOf(x.et)>=0);
+  const cols=[]; tipos.forEach(t=>ets.forEach(x=>cols.push({t,et:x.et,n:x.n})));
+  const ordL=(a,b)=>MODS.indexOf(modG(a.modulo))-MODS.indexOf(modG(b.modulo))||NIVS.findIndex(x=>x[0]===a.nivel)-NIVS.findIndex(x=>x[0]===b.nivel)||String(a.numero||"").localeCompare(String(b.numero||""),"es",{numeric:true});
+  const filas=useMemo(()=>[...locs].sort(ordL).map(l=>({l,v:cols.map(c=>mapaEstado(l,c.t,c.et,fg))})).filter(f=>f.v.some(x=>x)),[locs,fg,v2adj.list]);
+  const tot={}; filas.forEach(f=>f.v.forEach(x=>{ if(x) tot[x]=(tot[x]||0)+1; }));
+  let sec=null; const cuerpo=[];
+  filas.forEach(f=>{ const k=modG(f.l.modulo)+"|"+f.l.nivel; if(k!==sec){ sec=k; cuerpo.push(<tr key={"s"+k} className="mp-sec"><td colSpan={cols.length+1}>{mNom(modG(f.l.modulo))} · {nNom(f.l.nivel)}</td></tr>); }
+    cuerpo.push(<tr key={f.l.local_id}><td className="mp-loc">{onIr?<button onClick={()=>onIr(f.l)} title="Abrir el local"><b>{f.l.numero}</b> {f.l.nombre||""}</button>:<span><b>{f.l.numero}</b> {f.l.nombre||""}</span>}</td>
+      {f.v.map((x,i)=><td key={i} className={"mp-c"+(x?" mp-"+x:"")+(i>0&&cols[i].t!==cols[i-1].t?" mp-sep":"")} title={x?ELEM_NOM[cols[i].t]+" · Etapa "+cols[i].n+": "+MAPA_EST[x].t:""}>{x?<i className={"mpd mp-"+x}/>:""}</td>)}</tr>); });
+  return <div className="mp">
+    <div className="mp-ley">{["S","I","P","C","na"].map(k=><span key={k}><i className={"mpd mp-"+k}/> {MAPA_EST[k].t}{tot[k]?<small> ({tot[k]})</small>:null}</span>)}</div>
+    <div className="qc" style={{fontSize:12,color:"#64748b"}}>Tabiques en combinada y cielorrasos: Parcial = algunos completos y otros no. Vacío = el local no tiene ese elemento o esa etapa.</div>
+    <div className="mp-w"><table><thead>
+      <tr><th rowSpan={2} className="mp-loc">Local</th>{tipos.map(t=><th key={t} colSpan={ets.length} className="mp-sep">{ELEM_NOM[t]}</th>)}</tr>
+      <tr>{cols.map((c,i)=><th key={i} className={"mp-et"+(i>0&&c.t!==cols[i-1].t?" mp-sep":"")} title={V2_ETQ[c.n-1]}>E{c.n}</th>)}</tr></thead>
+      <tbody>{cuerpo}</tbody></table>{!filas.length && <div className="mq-vacio">No hay locales con estos filtros.</div>}</div></div>; }
+/* vista principal en compu: sin local abierto (o con el botón Mapa), el panel del medio muestra el mapa por local.
+   Tiene sus propios filtros, iguales a los de arriba, pero se pueden dejar todos sin marcar: sin sector = todos, sin planta = todas,
+   sin elemento ni etapa = todas las columnas. Lo elegido se recuerda en este equipo. */
+function MapaObra({data,modulo,nivel,opc,onIr}){
+  useAdj("__mapa__");
+  const leer=()=>{ try{ const v=JSON.parse(localStorage.getItem("av_mapa_f")||"null"); if(v&&Array.isArray(v.mods)) return v; }catch(e){} return {mods:[modG(modulo)],nivs:[nivel],elementos:[],etapas:[],rubros:[]}; };
+  const [F,setF0]=useState(leer);
+  const setF=fn=>setF0(f=>{ const n=fn(f); try{ localStorage.setItem("av_mapa_f",JSON.stringify(n)); }catch(e){} return n; });
+  const tog=(k,v)=>setF(f=>({...f,[k]:f[k].indexOf(v)>=0?f[k].filter(x=>x!==v):[...f[k],v]}));
+  const nivs=NIVS.filter(([c])=>(data.locales||[]).some(l=>l.nivel===c));
+  const fg={elementos:F.elementos,etapas:F.etapas,rubros:F.rubros};
+  const locs=useMemo(()=>(data.locales||[]).filter(l=>(!F.mods.length||F.mods.indexOf(modG(l.modulo))>=0)&&(!F.nivs.length||F.nivs.indexOf(l.nivel)>=0)),[data,F.mods,F.nivs]);
+  const hay=F.mods.length||F.nivs.length||F.elementos.length||F.etapas.length||F.rubros.length;
+  return <div className="lv-embed"><div className="mpanel">
+    <div className="mpf">
+      <span className="mpf-g"><span className="mpf-l">Sector</span>{MODS.map(m=><button key={m} className={F.mods.indexOf(m)>=0?"on":""} onClick={()=>tog("mods",m)}>{mLbl(m)}</button>)}</span>
+      <span className="mpf-g"><span className="mpf-l">Planta</span>{nivs.map(([c,n])=><button key={c} className={F.nivs.indexOf(c)>=0?"on":""} title={n} onClick={()=>tog("nivs",c)}>{c}</button>)}</span>
+      {opc && <MultiFiltro label="Elemento" opciones={opc.elementos} valor={F.elementos} onChange={v=>setF(f=>({...f,elementos:v}))}/>}
+      <span className="mpf-g"><span className="mpf-l">Etapa</span>{V2_ETAPAS.map((e,i)=><button key={e} className={F.etapas.indexOf(e)>=0?"on":""} title={"Etapa "+(i+1)+" · "+e} onClick={()=>tog("etapas",e)}>{i+1}</button>)}</span>
+      {opc && <MultiFiltro label="Rubro" opciones={opc.rubros} valor={F.rubros} onChange={v=>setF(f=>({...f,rubros:v}))} grupos={grupoRubro}/>}
+      <button className="mpf-x" disabled={!hay} title={hay?"Ver todo (sin ningún filtro)":"Se ve todo"} onClick={()=>setF(()=>({mods:[],nivs:[],elementos:[],etapas:[],rubros:[]}))}>Ver todo</button>
+    </div>
+    <MapaLocales locs={locs} fg={fg} onIr={onIr}/></div></div>; }
+function InformeAvancePanel({data,user,modulo,nivel,filtro,opc,onClose,onIr}){
   useAdj("__informe__");
+  const [vista,setVista]=useState(()=>{ try{ return localStorage.getItem("av_ia_vista")||"resumen"; }catch(e){ return "resumen"; } });
+  const cambiarVista=v=>{ setVista(v); try{ localStorage.setItem("av_ia_vista",v); }catch(e){} };
   const [alc,setAlc]=useState("obra"); const [reg,setReg]=useState([]); const [msg,setMsg]=useState(""); const [busy,setBusy]=useState(false);
   useEffect(()=>{ rpCargarReg().then(l=>setReg([...l])); },[]);
   // filtros propios del informe (arrancan como el filtro general de la pantalla)
@@ -3190,7 +3280,9 @@ function InformeAvancePanel({data,user,modulo,nivel,filtro,opc,onClose}){
             <MultiFiltro label="Etapa" opciones={opc.etapas} valor={fg.etapas} onChange={v=>setFg(f=>({...f,etapas:v}))}/>
             <MultiFiltro label="Rubro" opciones={opc.rubros} valor={fg.rubros} onChange={v=>setFg(f=>({...f,rubros:v}))} grupos={grupoRubro}/></span>}
           <span style={{flex:1}}>{msg&&<span className="rp-no">{msg}</span>}</span>
-          <button className="btn primary" disabled={busy} onClick={pdf}>{busy?"Armando PDF…":"⬇ Descargar PDF"}</button></div>
+          {vista==="resumen" && <button className="btn primary" disabled={busy} onClick={pdf}>{busy?"Armando PDF…":"⬇ Descargar PDF"}</button>}</div>
+        <div className="rp-tabs">{[["resumen","Resumen"],["mapa","Mapa por local"]].map(([k,t])=><button key={k} className={vista===k?"on":""} onClick={()=>cambiarVista(k)}>{t}</button>)}</div>
+        {vista==="mapa" ? <MapaLocales locs={locs} fg={fg} onIr={onIr?(l=>{ onClose(); onIr(l); }):null}/> : <>
         <div className="ia-kpis">
           <div><b style={{color:colorPct(R.general)}}>{R.general}%</b><span>avance {filtroActivo(fg)?"de lo filtrado":"general"}</span></div>
           <div><b>{R.informes.listos}</b><span>etapas completas, listas para informe</span></div>
@@ -3203,6 +3295,7 @@ function InformeAvancePanel({data,user,modulo,nivel,filtro,opc,onClose}){
         <h4>Locales más atrasados</h4>{R.atrasados.map(a=><Bar key={a.l.local_id} nom={a.l.modulo+"-"+a.l.nivel+" "+a.l.numero+" · "+(a.l.nombre||"")} pct={a.pct}/>)}
         <h4>Inspecciones (Procore)</h4>
         <div className="ia-inf"><span>Listas para informe <b>{R.informes.listos}</b></span><span>Generados <b>{R.informes.gen}</b></span><span>Cargados <b>{R.informes.carg}</b></span><span>Pendientes de cargar <b>{R.informes.pend}</b></span></div>
+        </>}
       </div></div></div>;
 }
 
@@ -4815,7 +4908,7 @@ function v2panel(key,P,U,coms,adjL){
     h+=L.length?`<div class="fotos">${L.map(f=>`<figure${f.pend?' class="fpend"':''}><img src="${f.url}" alt="">${edF?`<figcaption><input type="text" data-fedit="${v2esc(f.id)}" value="${v2esc(f.desc||"")}" placeholder="Descripción (opcional)"><span class="qc">${v2esc(f.por)} · ${f.cuando}${f.pend?' · <b>sin guardar</b>':''}</span>
         <span class="frow"><label class="cbtn" data-tip="Reemplazar por otra foto">⟳ Cambiar<input type="file" accept="image/*" data-fcamb="${v2esc(f.id)}" hidden></label><button class="cbtn" data-fdel="${v2esc(f.id)}" data-tip="Quitar esta foto">🗑 Quitar</button></span></figcaption>`
         :`<figcaption>${v2esc(f.desc||"Sin descripción")}<br><span class="qc">${v2esc(f.por)} · ${f.cuando}</span></figcaption>`}</figure>`).join("")}</div>`:`<div class="mq-vacio" style="padding:0">Sin fotos. Son las que van al reporte.</div>`;
-    if(P.editable) h+=`<input type="text" data-fdesc="1" placeholder="Descripción (opcional)"><div class="pan-row"><label class="filebtn">📷 Sacar o elegir foto<input type="file" accept="image/*" capture="environment" data-subirfoto="1" hidden></label></div>`;
+    if(P.editable) h+=`<input type="text" data-fdesc="1" placeholder="Descripción (opcional)"><div class="pan-row"><label class="filebtn">📷 Cámara<input type="file" accept="image/*" capture="environment" data-subirfoto="1" hidden></label><label class="filebtn">🖼 Galería<input type="file" accept="image/*" data-subirfoto="1" hidden></label></div>`;
   }
   if(pn.tipo==="doc"){
     const rub=cx.rubro||"General";
@@ -7181,7 +7274,7 @@ function App(){
   const sinUbicar=localesArea.filter(l=>{ const v=LV(l); return v.plano_x==null||v.plano_y==null; });
   const cnt=(m,n)=>data.locales.filter(l=>modG(l.modulo)===m&&l.nivel===n).length;
   const tienePlano=(m,n)=>{const a=areas.find(x=>x.modulo===m&&x.nivel===n);return a&&a.plano_url;};
-  const s3=MATRIZ_V2 && ancho3 && !!sel && !!(area&&area.plano_url);
+  const s3=MATRIZ_V2 && ancho3 && (sel?!!(area&&area.plano_url):!calib);   // sin local abierto: el panel del medio muestra el mapa por local
   // abrir un local (o un elemento): con la pantalla dividida y otro local abierto, pregunta si hay cambios sin guardar
   s3Ref.current=s3;
   const irLocal=(l,pid)=>{ if(s3&&sel&&window.__lvIr&&l.local_id!==sel.local_id) return window.__lvIr(l,pid||null);
@@ -7234,7 +7327,10 @@ function App(){
     <span className="cbadge-n" title={nComsNuevos+" comentario(s) nuevo(s)"}>{nComsNuevos>99?"99+":nComsNuevos}</span></React.Fragment>:null;
   const etBtns=<span className="etbtns"><span className="etl">Etapa</span>{V2_ETAPAS.map((e,i)=>{ const on=filtroG.etapas.length===1&&filtroG.etapas[0]===e;
           return <button key={e} className={on?"on":""} title={"Etapa "+(i+1)+" · "+e+(on?" (tocá de nuevo para sacar el filtro)":"")} onClick={()=>setFiltroG(f=>({...f,etapas:on?[]:[e]}))}>{i+1}</button>; })}</span>;
+  // v2 compu: Mapa = cerrar el local abierto (pregunta si hay cambios sin guardar) y ver el mapa por local en el panel del medio
+  const verMapa=()=>{ const cerrar=()=>{ setSel(null); setSelParte(null); setSelFoco(null); }; if(sel&&window.__lvSalir) window.__lvSalir(cerrar); else cerrar(); };
   const infBtns=<React.Fragment>
+        {MATRIZ_V2 && ancho3 && !calib && <button className={!sel?"on":""} onClick={verMapa} title="Mapa por local (cierra el local abierto)"><Ico n="mapa" s={18}/><span className="ibt">Mapa</span></button>}
         <button onClick={()=>setReporteOpen(true)} title="Informe de avance"><Ico n="avance" s={18}/><span className="ibt">Avance</span></button>
         <button className="conbadge" onClick={()=>abrirComs()} title="Todos los comentarios de la obra"><Ico n="comentarios" s={18}/><span className="ibt">Comentarios</span>{badgeComs}</button>
         {(user.rol==="admin"||user.rol==="editor") && <button onClick={()=>setRepEtapaOpen(true)} title="Inspecciones (Procore)"><Ico n="inspecciones" s={18}/><span className="ibt">Inspecciones</span></button>}
@@ -7556,7 +7652,7 @@ function App(){
           </div>
           </div>
           {s3 && <div className="s3-div" title="Arrastrá para cambiar el ancho (doble clic: volver al original)" onPointerDown={e=>s3Arrastrar("plan",e)} onDoubleClick={()=>s3Reset("plan")}><span/></div>}
-          {s3 && renderLocal(true)}
+          {s3 && (sel?renderLocal(true):<MapaObra data={data} modulo={modulo} nivel={nivel} opc={opcFiltro} onIr={l=>{ if(l.modulo!==modulo||l.nivel!==nivel) cambiarArea(l.modulo,l.nivel); irLocal(l); }}/>)}
           {s3 && <div className="s3-div" title="Arrastrá para cambiar el ancho (doble clic: volver al original)" onPointerDown={e=>s3Arrastrar("lista",e)} onDoubleClick={()=>s3Reset("lista")}><span/></div>}
           {calib && AV && <div className="calpanel">{(()=>{ const l=(data.locales||[]).find(x=>x.local_id===calibSel);
               const tabs=l?((borrador&&borrador.local_id===l.local_id)?borrador.partes:l.partes).filter(p=>p.tipo==="TABIQUE").sort((a,b)=>(+a.indice||0)-(+b.indice||0)):[];
@@ -7669,7 +7765,7 @@ function App(){
     {migrarOpen && <MigrarV2Panel data={data} onClose={()=>setMigrarOpen(false)}/>}
     {impOpen && <ImportarPanel data={data} user={user} onClose={()=>setImpOpen(false)} onGuardado={(lid,nuevas)=>setData(d=>({...d,locales:d.locales.map(l=>l.local_id!==lid?l:{...l,partes:l.partes.map(p=>nuevas[p.parte_id]?{...p,fases:nuevas[p.parte_id]}:p)})}))}/>}
     {qrOpen && <QRPanel data={data} modulo={modulo} nivel={nivel} onClose={()=>setQrOpen(false)}/>}
-    {reporteOpen && (MATRIZ_V2 ? <InformeAvancePanel data={data} user={user} modulo={modulo} nivel={nivel} filtro={filtroG} opc={opcFiltro} onClose={()=>setReporteOpen(false)}/>
+    {reporteOpen && (MATRIZ_V2 ? <InformeAvancePanel data={data} user={user} modulo={modulo} nivel={nivel} filtro={filtroG} opc={opcFiltro} onClose={()=>setReporteOpen(false)} onIr={(l,pid)=>{ if(l.modulo!==modulo||l.nivel!==nivel) cambiarArea(l.modulo,l.nivel); irLocal(l,pid); }}/>
       : <ReportePanel data={data} modulo={modulo} nivel={nivel} onClose={()=>setReporteOpen(false)}/>)}
     {filtrosOpen && <FiltrosPanel data={data} user={user} modulo={modulo} nivel={nivel} onClose={()=>setFiltrosOpen(false)}
        onGuardado={(lid,nuevas)=>setData(d=>({...d,locales:d.locales.map(l=>l.local_id!==lid?l:
