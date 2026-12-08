@@ -4353,8 +4353,18 @@ function cdGeo(local,data){
     let n=[-(b[1]-a[1])/L,(b[0]-a[0])/L]; const mx=(a[0]+b[0])/2, my=(a[1]+b[1])/2;
     const adentro=den(mx+n[0]*0.15,my+n[1]*0.15), afuera=den(mx-n[0]*0.15,my-n[1]*0.15); if(!adentro&&afuera) n=[-n[0],-n[1]];
     tab.push({a,b,L,n,T:+p.indice||0,nom:'T'+(p.indice||'?'),pid:p.parte_id}); }); });
+  /* paredes del local que no son de ningún tabique de la app (hay muro detrás): también van en verde, para poner escuadras y PC (sin número de tabique) */
+  PP.forEach(P=>P.forEach((a,k)=>{ const b=P[(k+1)%P.length], L=Math.hypot(b[0]-a[0],b[1]-a[1]); if(L<0.3) return; const u=[(b[0]-a[0])/L,(b[1]-a[1])/L];
+    const cub=[]; tab.forEach(t=>{ if(t.sinT) return; const ut=[(t.b[0]-t.a[0])/t.L,(t.b[1]-t.a[1])/t.L]; if(Math.abs(ut[0]*u[0]+ut[1]*u[1])<0.995) return;
+      const off=q=>Math.abs((q[0]-a[0])*u[1]-(q[1]-a[1])*u[0]); if(off(t.a)>0.04||off(t.b)>0.04) return;
+      const s1=(t.a[0]-a[0])*u[0]+(t.a[1]-a[1])*u[1], s2=(t.b[0]-a[0])*u[0]+(t.b[1]-a[1])*u[1]; cub.push([Math.min(s1,s2)-0.03,Math.max(s1,s2)+0.03]); });
+    let nn=[-u[1],u[0]]; const mx=(a[0]+b[0])/2, my=(a[1]+b[1])/2; if(!den(mx+nn[0]*0.05,my+nn[1]*0.05)&&den(mx-nn[0]*0.05,my-nn[1]*0.05)) nn=[-nn[0],-nn[1]];
+    const libre=x=>!cub.some(c=>x>=c[0]&&x<=c[1]), muro=x=>atlasEnMuro(local.nivel,a[0]+u[0]*x-nn[0]*0.06,a[1]+u[1]*x-nn[1]*0.06);
+    const paso=0.05, N=Math.ceil(L/paso); let ini=null; const corte=(s0,s1)=>{ s0=s0<=0.11&&libre(0)?0:Math.max(0,s0); s1=s1>=L-0.11&&libre(L)?L:Math.min(L,s1); if(s1-s0<0.3) return;   /* hasta el vértice si llega casi */
+      tab.push({a:[a[0]+u[0]*s0,a[1]+u[1]*s0],b:[a[0]+u[0]*s1,a[1]+u[1]*s1],L:s1-s0,n:nn,T:null,nom:'—',pid:null,sinT:true}); };
+    for(let z=0;z<=N;z++){ const x=Math.min(L,z*paso), ok=libre(x)&&muro(x); if(ok&&ini==null) ini=x; if((!ok||z===N)&&ini!=null){ corte(ini,ok?L:x-paso); ini=null; } } }));
   // esquinas: puntas de tramos de tabiques distintos que se tocan
-  const esq=[]; const punta=(q,i)=>{ let c=esq.findIndex(e=>Math.hypot(e.p[0]-q[0],e.p[1]-q[1])<0.05); if(c<0){ esq.push({p:[q[0],q[1]],ts:[],is:[]}); c=esq.length-1; } const e=esq[c]; if(e.is.indexOf(i)<0) e.is.push(i); if(e.ts.indexOf(tab[i].T)<0) e.ts.push(tab[i].T); return c; };
+  const esq=[]; const punta=(q,i)=>{ let c=esq.findIndex(e=>Math.hypot(e.p[0]-q[0],e.p[1]-q[1])<0.05); if(c<0){ esq.push({p:[q[0],q[1]],ts:[],is:[]}); c=esq.length-1; } const e=esq[c]; if(e.is.indexOf(i)<0) e.is.push(i); if(tab[i].T!=null&&e.ts.indexOf(tab[i].T)<0) e.ts.push(tab[i].T); return c; };
   tab.forEach((t,i)=>{ t.ca=punta(t.a,i); t.cb=punta(t.b,i); });
   esq.forEach(e=>{ let dx=0,dy=0; e.is.forEach(i=>{ dx+=tab[i].n[0]; dy+=tab[i].n[1]; }); let L=Math.hypot(dx,dy); if(L<1e-6){ dx=1; dy=0; L=1; } let d=[dx/L,dy/L];
     if(!den(e.p[0]+d[0]*0.25,e.p[1]+d[1]*0.25)&&den(e.p[0]-d[0]*0.25,e.p[1]-d[1]*0.25)) d=[-d[0],-d[1]]; e.d=d; e.ts.sort((x,y)=>x-y);
@@ -4377,7 +4387,7 @@ function cdGeo(local,data){
       const bx=A.n[0]+B.n[0], by=A.n[1]+B.n[1], bl=Math.hypot(bx,by)||1;
       if(!(Math.hypot(pa[0]-pb[0],pa[1]-pb[1])<=0.3&&den(X[0]+bx/bl*0.2,X[1]+by/bl*0.2))) return; }
     esq.forEach(e=>{ if(Math.hypot(e.p[0]-X[0],e.p[1]-X[1])<0.3&&e.is.every(k=>k===i||k===j||corto(k))) e.ang=false; });   // los quiebres chicos dejan de ser esquinas
-    let dx=A.n[0]+B.n[0], dy=A.n[1]+B.n[1], L=Math.hypot(dx,dy)||1; const Ts=[A.T,B.T].filter((v,k,z)=>z.indexOf(v)===k).sort((m,n)=>m-n);
+    let dx=A.n[0]+B.n[0], dy=A.n[1]+B.n[1], L=Math.hypot(dx,dy)||1; const Ts=[A.T,B.T].filter((v,k,z)=>v!=null&&z.indexOf(v)===k).sort((m,n)=>m-n);
     esq.push({p:X,ts:Ts,is:[i,j],d:[dx/L,dy/L],ang:true,punta:true});
     { const ce=T=>Math.hypot(T.a[0]-X[0],T.a[1]-X[1])<Math.hypot(T.b[0]-X[0],T.b[1]-X[1])?T.a:T.b, qa=ce(A), qb=ce(B);   // el hueco del quiebre se pinta como parte del local
       parches.push([Math.min(X[0],qa[0],qb[0]),Math.min(X[1],qa[1],qb[1]),Math.max(X[0],qa[0],qb[0]),Math.max(X[1],qa[1],qb[1]),X[0],X[1]]); }
@@ -4393,10 +4403,10 @@ function cdRayo(p,n,PP){ let best=null;
   return best; }
 /* orden: tabiques por número, PC a lo largo de cada tabique y al final los del piso; escuadras en el orden de los tabiques (T1/T2, T2/T3…) */
 function cdOrden(G,D){
-  const ordT=[...new Set(G.tab.map(t=>t.T))].sort((a,b)=>a-b);
-  const finT=pc=>{ let k=null, bd=0.2; const own=pc.T; G.tab.forEach(t=>{ if(t.T===own) return; const d=cdDSeg(pc.q[0],pc.q[1],t.a,t.b).d; if(d<bd){ bd=d; k=t.T; } }); return k; };
+  const ordT=[...new Set(G.tab.map(t=>t.T).filter(T=>T!=null))].sort((a,b)=>a-b);
+  const finT=pc=>{ let k=null, bd=0.2, hay=false; const own=pc.T; G.tab.forEach((t,j)=>{ if(j===pc.i) return; if(t.T!=null&&t.T===own) return; const d=cdDSeg(pc.q[0],pc.q[1],t.a,t.b).d; if(d<bd){ bd=d; k=t.T; hay=true; } }); return {k,hay}; };   /* hay: enfrente hay pared (con o sin tabique) */
   const lista=D.pcs.map((pc,x)=>{ const it={pc,ta:null,tb:null,k1:1e6,k2:x};
-    if(pc.tipo!=='piso'){ it.ta=pc.T; it.tb=finT(pc); const t=G.tab[pc.i]; if(t&&t.T===pc.T){ const u=[(t.b[0]-t.a[0])/t.L,(t.b[1]-t.a[1])/t.L]; it.k2=(pc.p[0]-t.a[0])*u[0]+(pc.p[1]-t.a[1])*u[1]+pc.i*1000; } it.k1=ordT.indexOf(pc.T); if(it.k1<0) it.k1=5e5; }
+    if(pc.tipo!=='piso'){ it.ta=pc.T!=null?pc.T:null; const f=finT(pc); it.tb=f.k; it.pp=f.hay; const t=G.tab[pc.i]; if(t&&t.T===pc.T){ const u=[(t.b[0]-t.a[0])/t.L,(t.b[1]-t.a[1])/t.L]; it.k2=(pc.p[0]-t.a[0])*u[0]+(pc.p[1]-t.a[1])*u[1]+pc.i*1000; } it.k1=ordT.indexOf(pc.T); if(it.k1<0) it.k1=5e5; }
     return it; });
   lista.sort((a,b)=>a.k1-b.k1||a.k2-b.k2); lista.forEach((it,x)=>{ it.nom='PC'+(x+1); });
   // escuadras: las pone el que mide, donde quiera sobre las paredes; se ordenan por tabique y a lo largo de él
@@ -4429,7 +4439,7 @@ function cdGrupo(D,it,g){ const d=D.pc[it.pc.id]||{}; if(g==='p'||g==='c') retur
 const cdEsqR=(D,c)=>{ const e=D.esq[c]||{}; return cdFin(cdEvalUno(e.v,cdTolDe(D,'e')),e.o); };
 function cdJunta(rs){ let hay=false,todo=true,rech=false; rs.forEach(r=>{ if(r&&(r.n||r.man)) hay=true; if(!r||r.est!=='APROBADO') todo=false; if(r&&r.est==='RECHAZADO') rech=true; });
   return rech?'RECHAZADO':(todo&&rs.length?'APROBADO':(hay?'PROCESO':null)); }
-const cdGruposDe=it=>it.pc.tipo==='piso'?['p','c']:['m','p','c','pl'].concat(it.tb!=null?['pl2']:[]);
+const cdGruposDe=it=>it.pc.tipo==='piso'?['p','c']:['m','p','c','pl'].concat(it.pp?['pl2']:[]);
 const cdPcEst=(D,it)=>{ const d=D.pc[it.pc.id]||{}; return d.opc||cdJunta(cdGruposDe(it).map(g=>cdGrupo(D,it,g))); };   // el PC se puede corregir a mano entero
 function cdEstado(G,D){ const O=cdOrden(G,D), rs=[]; O.lista.forEach(it=>{ const d=D.pc[it.pc.id]||{}; if(d.opc) rs.push({n:1,man:true,est:d.opc}); else cdGruposDe(it).forEach(g=>rs.push(cdGrupo(D,it,g))); }); O.esq.forEach(c=>{ if(O.medida(c)) rs.push(cdEsqR(D,c)); }); return cdJunta(rs); }
 const cdChip=(e,man,o,tit)=>`<button class="cdes ${e||''}${man?' man':''}"${o?` data-o="${o}"`:''} title="${cdEsc(tit||'Tocar para corregir el estado a mano (automático → aprobado → rechazado → automático)')}">${e?(e==='PROCESO'?'en proceso':e.toLowerCase()):'sin medir'}</button>`;
@@ -4443,10 +4453,10 @@ function cdFilas(G,D){ const O=cdOrden(G,D), out=[];
       (g==='m'?[0,1,2]:[0]).forEach(z=>{ const v=cdMts(vs[z]);
         out.push({pcid:it.pc.id,ts:tsP,piso,par,tipo:{m:'DISTANCIA',p:'PISO',c:'CIELO'}[g],pos:it.nom,v:g==='m'?CD_HVmm[z]:'+1000',h:g==='m'?'0':'',teo:r&&r.teo!=null?cdF1(r.teo*1000):'',tol:tt(r,g),med:v==null?'':cdF1(v*1000),dif:v==null||!r||r.av==null?'':cdF1((v-r.av)*1000),est:estPC(r),r:d.opc?{n:1,man:true,est:d.opc}:r,porPC:!!d.opc}); }); });
     // el plomo es de un solo tabique: el del PC (T del PC) y el de enfrente (PC', en la otra punta de la línea)
-    if(!piso) [['pl',it.ta,it.nom],['pl2',it.tb,it.nom+"'"]].forEach(([g,T,pos])=>{ if(T==null) return; const rp=cdGrupo(D,it,g), pv=cdNum(d[g]);
-      out.push({pcid:it.pc.id,ts:[T],par:'T'+T,tipo:'PLOMO',pos,v:'0',h:'0',teo:'',tol:tt(rp,'pl'),med:pv==null?'':cdF1(pv),dif:pv==null?'':cdF1(pv),est:estPC(rp),r:d.opc?{n:1,man:true,est:d.opc}:rp,porPC:!!d.opc}); }); });
+    if(!piso) [['pl',it.ta,it.nom,true],['pl2',it.tb,it.nom+"'",it.pp]].forEach(([g,T,pos,va])=>{ if(!va) return; const rp=cdGrupo(D,it,g), pv=cdNum(d[g]);
+      out.push({pcid:it.pc.id,ts:T!=null?[T]:[],par:T!=null?'T'+T:'—',tipo:'PLOMO',pos,v:'0',h:'0',teo:'',tol:tt(rp,'pl'),med:pv==null?'':cdF1(pv),dif:pv==null?'':cdF1(pv),est:estPC(rp),r:d.opc?{n:1,man:true,est:d.opc}:rp,porPC:!!d.opc}); }); });
   O.esq.filter(c=>O.medida(c)).forEach(c=>{ const e=D.esq[c]||{}, v=cdNum(e.v), r=cdEsqR(D,c);
-    out.push({esq:c,ts:O.esqTs(c),par:O.esqTabs(c),tipo:'ESCUADRA',pos:O.letra(c),v:'',h:'',teo:'',tol:tt(r,'e'),med:v==null?'':cdF1(v),dif:v==null?'':cdF1(v),est:est(r),r}); });
+    out.push({esq:c,ts:O.esqTs(c),par:O.esqTabs(c)||'—',tipo:'ESCUADRA',pos:O.letra(c),v:'',h:'',teo:'',tol:tt(r,'e'),med:v==null?'':cdF1(v),dif:v==null?'':cdF1(v),est:est(r),r}); });
   return out.filter(f=>f.med!==''||(f.r&&f.r.man&&!f.porPC)); }
 
 /* ---------- dibujo del local (SVG en metros del Atlas) ---------- */
@@ -4458,12 +4468,14 @@ function cdSvg(G,D,o){ o=o||{}; const O=cdOrden(G,D), [x0,y0,x1,y1]=G.bb, m=o.ma
   h+=`<path d="${G.muros.map(poly).join('')}" fill="#9aa6b5" stroke="#5b6675" stroke-width="${sw(0.8)}" fill-rule="evenodd"/>`;
   h+=`<path d="${G.PP.map(poly).join('')}" fill="${o.prot?'#fff':'#fff7ed'}" stroke="${o.prot?'#1e3a5f':'#e8892c'}" stroke-width="${sw(o.prot?1.6:1.4)}" fill-rule="evenodd"/>`;
   (G.parches||[]).forEach((r,n)=>{ const e=0.03, ex0=Math.abs(r[4]-r[0])<1e-6?0:e, ex1=Math.abs(r[4]-r[2])<1e-6?0:e, ey0=Math.abs(r[5]-r[1])<1e-6?0:e, ey1=Math.abs(r[5]-r[3])<1e-6?0:e;   // esquinas en punta: el hueco del quiebre se dibuja como el plano sin el local (el muro llega a la esquina); margen solo hacia adentro, del lado de la esquina mandan los tabiques
-    const id='cdq'+(++cdSvgN)+'_'+n, x=(r[0]-ex0).toFixed(3), y=(r[1]-ey0).toFixed(3), w=(r[2]-r[0]+ex0+ex1).toFixed(3), hh=(r[3]-r[1]+ey0+ey1).toFixed(3);
-    h+=`<clipPath id="${id}"><rect x="${x}" y="${y}" width="${w}" height="${hh}"/></clipPath><rect x="${x}" y="${y}" width="${w}" height="${hh}" fill="${o.prot?'#fff':'#f8fafc'}"/><path clip-path="url(#${id})" d="${G.muros.map(poly).join('')}" fill="#9aa6b5" stroke="#5b6675" stroke-width="${sw(0.8)}" fill-rule="evenodd"/>`; });
+    const id='cdq'+(++cdSvgN)+'_'+n, x=(r[0]-ex0).toFixed(3), y=(r[1]-ey0).toFixed(3), w=(r[2]-r[0]+ex0+ex1).toFixed(3), hh=(r[3]-r[1]+ey0+ey1).toFixed(3), px=k*1.5;   // el recorte del muro un pelo más grande que el fondo: sin línea clara en el borde
+    const xo=Math.abs(r[4]-r[0])<1e-6?r[2]:r[0], yo=Math.abs(r[5]-r[1])<1e-6?r[3]:r[1];   // contorno del local por las dos paredes que llegan a la punta (como en el resto de los tabiques)
+    h+=`<clipPath id="${id}"><rect x="${(r[0]-ex0-px).toFixed(4)}" y="${(r[1]-ey0-px).toFixed(4)}" width="${(r[2]-r[0]+ex0+ex1+2*px).toFixed(4)}" height="${(r[3]-r[1]+ey0+ey1+2*px).toFixed(4)}"/></clipPath><rect x="${x}" y="${y}" width="${w}" height="${hh}" fill="${o.prot?'#fff':'#f8fafc'}"/><path clip-path="url(#${id})" d="${G.muros.map(poly).join('')}" fill="#9aa6b5" stroke="#5b6675" stroke-width="${sw(0.8)}" fill-rule="evenodd"/>`;
+    h+=`<path d="M${xo.toFixed(3)},${r[5].toFixed(3)}L${r[4].toFixed(3)},${r[5].toFixed(3)}L${r[4].toFixed(3)},${yo.toFixed(3)}" fill="none" stroke="${o.prot?'#1e3a5f':'#e8892c'}" stroke-width="${sw(o.prot?1.6:1.4)}"/>`; });
   const txt=(x,y,z,col,t,rot,extra)=>`<text x="${x.toFixed(3)}" y="${y.toFixed(3)}" font-size="${fs(z)}" fill="${col}" font-weight="800" text-anchor="middle" dominant-baseline="central" font-family="Segoe UI,Arial,sans-serif" stroke="#fff" stroke-width="${sw(z*0.28)}" paint-order="stroke" stroke-linejoin="round"${rot?` transform="rotate(${rot.toFixed(1)} ${x.toFixed(3)} ${y.toFixed(3)})"`:''}${extra||''}>${cdEsc(t)}</text>`;
   // tabiques
   G.tab.forEach(t=>{ if(t.oc) return; h+=`<line x1="${t.a[0]}" y1="${t.a[1]}" x2="${t.b[0]}" y2="${t.b[1]}" stroke="#15a34a" stroke-width="${sw(o.prot?3:4)}" stroke-linecap="round" opacity="${o.prot?.75:.6}"/>`; });
-  const porT={}; G.tab.forEach(t=>{ (porT[t.T]=porT[t.T]||[]).push(t); });
+  const porT={}; G.tab.forEach(t=>{ if(t.T!=null) (porT[t.T]=porT[t.T]||[]).push(t); });
   Object.keys(porT).forEach(T=>{ const ss=porT[T]; let sx=0,sy=0,tot=0,lg=ss[0]; ss.forEach(t=>{ sx+=t.L*(t.a[0]+t.b[0])/2; sy+=t.L*(t.a[1]+t.b[1])/2; tot+=t.L; if(t.L>lg.L) lg=t; });
     let c=[sx/tot,sy/tot], bd=1e9, cp=c; ss.forEach(t=>{ const r=cdDSeg(c[0],c[1],t.a,t.b); if(r.d<bd){ bd=r.d; cp=[t.a[0]+(t.b[0]-t.a[0])*r.t,t.a[1]+(t.b[1]-t.a[1])*r.t]; lg=t; } });
     h+=txt(cp[0]+lg.n[0]*.36*(o.prot?1:1),cp[1]+lg.n[1]*.36,o.prot?13:15,'#15803d','T'+T); });
@@ -4475,7 +4487,7 @@ function cdSvg(G,D,o){ o=o||{}; const O=cdOrden(G,D), [x0,y0,x1,y1]=G.bb, m=o.ma
     h+=`<circle cx="${pc.p[0]}" cy="${pc.p[1]}" r="${foco?.09:.06}" fill="${col}"/>`;
     const dx=pc.q[0]-pc.p[0], dy=pc.q[1]-pc.p[1], L=Math.hypot(dx,dy)||1;
     h+=txt(pc.p[0]+dx/L*.36,pc.p[1]+dy/L*.36,9,'#475569',it.nom);
-    if(it.tb!=null){ h+=`<circle cx="${pc.q[0]}" cy="${pc.q[1]}" r="${foco?.07:.045}" fill="#fff" stroke="${col}" stroke-width="${sw(1.4)}"/>`; h+=txt(pc.q[0]-dx/L*.36,pc.q[1]-dy/L*.36,9,'#475569',it.nom+"'"); }   // PC': el plomo del tabique de enfrente
+    if(it.pp){ h+=`<circle cx="${pc.q[0]}" cy="${pc.q[1]}" r="${foco?.07:.045}" fill="#fff" stroke="${col}" stroke-width="${sw(1.4)}"/>`; h+=txt(pc.q[0]-dx/L*.36,pc.q[1]-dy/L*.36,9,'#475569',it.nom+"'"); }   // PC': el plomo del tabique de enfrente
     const d=D.pc[pc.id]||{}, vs=(d.m||[]).map(cdMts).filter(v=>v!=null);
     if(vs.length){ let ang=Math.atan2(dy,dx)*180/Math.PI; if(ang>90) ang-=180; if(ang<-90) ang+=180; h+=txt(pc.p[0]+dx/2,pc.p[1]+dy/2,10,col,vs.map(cdF3).join(' · '),ang,' dy="-0.7em"'); } });
   // escuadras: todas a la vista; con letra solo las medidas
@@ -4546,7 +4558,7 @@ function cdEsqDe(G,c){ const e=G.esq[c]; if(!e) return null; let best=null;
     const d1=dir(a), d2=dir(b), cs=Math.abs(d1[0]*d2[0]+d1[1]*d2[1]); if(cs<0.94&&(!best||cs<best.cs)) best={cs,d1,d2,T:a.T,T2:b.T,i}; }));
   if(!best) return null; const m=[best.d1[0]+best.d2[0],best.d1[1]+best.d2[1]], ml=Math.hypot(m[0],m[1])||1;
   const conv=G.PP.some(P=>atlasDentro(P,e.p[0]+m[0]/ml*0.12,e.p[1]+m[1]/ml*0.12));
-  const Ts=[best.T,best.T2].filter((v,k,a)=>a.indexOf(v)===k).sort((a,b)=>a-b);
+  const Ts=[best.T,best.T2].filter((v,k,a)=>v!=null&&a.indexOf(v)===k).sort((a,b)=>a-b);
   return {p:e.p.map(v=>+v.toFixed(3)),d1:best.d1.map(v=>+v.toFixed(4)),d2:best.d2.map(v=>+v.toFixed(4)),conv,T:Ts[0],T2:Ts[1]!=null?Ts[1]:null,i:best.i}; }
 function cdCandEsq(x,y){ const G=CDV.G; let bc=null, bd=0.8;
   G.esq.forEach((e,c)=>{ if(!e.ang) return; const d=Math.hypot(x-e.p[0],y-e.p[1]); if(d<bd){ bd=d; bc=c; } }); if(bc==null) return null;
@@ -4602,14 +4614,14 @@ function cdArmar(){ const {G,D,local}=CDV, O=cdOrden(G,D), e=cdEstado(G,D), cdp=
   if(!O.lista.length) h+=`<p class="ayu">Tocá «Puntos de control» y poné los PC en el plano: junto a un tabique (mide distancia, piso, cielo y plomo) o en el piso (mide piso y cielo).</p>`;
   else h+=`<p class="ayu">Distancia en metros (2,050). Piso y cielo: una medida por PC, al láser de +1,00; se comparan con la teórica del local y con los otros PC. Plomo y escuadras en mm. Cada medición se compara con el promedio de su grupo (o con la teórica, si la cargás en la distancia) y la tolerancia de arriba.</p>`;
   O.lista.forEach(it=>{ const pc=it.pc, d=D.pc[pc.id]||{}, ab=CDV.abiertos[pc.id], k=pc.id;
-    const donde=pc.tipo==='piso'?'en el piso':'en T'+it.ta+(it.tb!=null?' → T'+it.tb:' → sin tabique enfrente');
+    const nt=T=>T!=null?'T'+T:'pared sin tabique', donde=pc.tipo==='piso'?'en el piso':'en '+nt(it.ta)+(it.pp?' → '+nt(it.tb):' → sin pared enfrente');
     h+=`<div class="tab pcard${ab?'':' cerr'}${CDV.foco===k?' foco':''}" data-pc="${k}"><div class="th"><b>${it.nom}</b><small>${donde}</small><span data-pe="${k}">${cdChip(cdPcEst(D,it),!!d.opc,k+'|pc','Estado del PC. Tocar para corregirlo a mano (automático → aprobado → rechazado → automático)')}</span><button class="b mini" data-del="${k}" title="Borrar este PC y sus mediciones">Borrar</button></div><div class="tc">`;
     if(pc.tipo!=='piso'){ h+=`<div class="gh"><span></span><span>+0,30</span><span>+1,20</span><span>+1,80</span><span></span></div>`;
       h+=`<div class="gr"><span>Dist.</span>${[0,1,2].map(x=>cdInp(k+'|m|'+x,(d.m||[])[x],'m')).join('')}${cdRes(cdGrupo(D,it,'m'),k+'|m')}</div>`;
       h+=`<div class="gr un teo"><span>Teórica</span>${cdInp(k+'|teo',d.teo,'m')}<small>${cdMts(d.teo)!=null?'las distancias se comparan con esta medida':'opcional · vacía: se comparan con el promedio'}</small><span></span></div>`; }
     ['p','c'].forEach(g=>{ h+=`<div class="gr un"><span>${CD_GN[g]}</span>${cdInp(k+'|'+g+'|0',cdUno(d[g]),'m')}<small>al láser de +1,00</small>${cdRes(cdGrupo(D,it,g),k+'|'+g)}</div>`; });
-    if(pc.tipo!=='piso'){ h+=`<div class="gr un"><span>Plomo ${it.nom}</span>${cdInp(k+'|pl',d.pl,'mm')}<small>en T${it.ta} · desplome en la regla de 2 m (0 = a plomo)</small>${cdRes(cdGrupo(D,it,'pl'),k+'|pl')}</div>`;
-      if(it.tb!=null) h+=`<div class="gr un"><span>Plomo ${it.nom}'</span>${cdInp(k+'|pl2',d.pl2,'mm')}<small>en T${it.tb}, enfrente</small>${cdRes(cdGrupo(D,it,'pl2'),k+'|pl2')}</div>`; }
+    if(pc.tipo!=='piso'){ h+=`<div class="gr un"><span>Plomo ${it.nom}</span>${cdInp(k+'|pl',d.pl,'mm')}<small>en ${nt(it.ta)} · desplome en la regla de 2 m (0 = a plomo)</small>${cdRes(cdGrupo(D,it,'pl'),k+'|pl')}</div>`;
+      if(it.pp) h+=`<div class="gr un"><span>Plomo ${it.nom}'</span>${cdInp(k+'|pl2',d.pl2,'mm')}<small>en ${nt(it.tb)}, enfrente</small>${cdRes(cdGrupo(D,it,'pl2'),k+'|pl2')}</div>`; }
     h+=`<div class="gr com"><span>Coment.</span><input data-k="${k}|com" value="${cdEsc(d.com||'')}" placeholder="Comentario de este PC (sale en el protocolo)"></div>`;
     h+=`</div></div>`; });
   h+=`<div class="sec">Escuadras</div>`;
@@ -4682,7 +4694,7 @@ function cdPsGuardar(){ const S=CDV&&CDV.ps; if(!S) return; const D=CDV.D; D.pro
 function cdProtFilas(){ const S=cdProtSel(), Ts=new Set(S.els.filter(e=>S.sel[e.id]&&e.T!=null).map(e=>e.T));
   return cdFilas(CDV.G,CDV.D).filter(f=>{ if(!S.tipos[f.tipo]) return false; if(S.tipo!=='TABIQUE') return true;
     if(f.tipo==='PISO'||f.tipo==='CIELO') return f.piso||(f.ts||[]).some(T=>Ts.has(T));
-    return (f.ts||[]).some(T=>Ts.has(T)); }); }
+    return !(f.ts||[]).length||(f.ts||[]).some(T=>Ts.has(T)); }); }   /* lo de paredes sin tabique sale siempre */
 /* comentarios de los PC y escuadras que salen en el protocolo */
 function cdProtComs(filas){ const D=CDV.D, O=cdOrden(CDV.G,D), vistos=new Set(), out=[];
   filas.forEach(f=>{ const k=f.pcid?'p'+f.pcid:f.esq!=null?'e'+f.esq:null; if(!k||vistos.has(k)) return; vistos.add(k);
