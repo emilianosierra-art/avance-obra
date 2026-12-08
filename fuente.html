@@ -525,6 +525,17 @@
 .mp tr.mp-sec td{background:#e8eef6;color:#1e3a5f;font-weight:800;font-size:11.5px;text-transform:uppercase;letter-spacing:.4px;text-align:left;position:static}
 .mp .mp-sep{border-left:2px solid #cbd5e1}
 .mp td.mp-c{line-height:1}
+.mp-insp{display:inline-block;width:9px;height:11px;border-radius:2px;margin-left:3px;vertical-align:middle;background:linear-gradient(#fff,#fff) 2px 3px/5px 1px no-repeat,linear-gradient(#fff,#fff) 2px 6px/5px 1px no-repeat,#1d4ed8}
+.overlay.emb{position:static;inset:auto;background:none;z-index:auto;display:flex;flex:1 1 auto;min-width:0;align-items:stretch;justify-content:stretch;padding:0}
+.overlay.emb>.modal{max-width:none!important;width:100%;height:calc(100vh / var(--z,1) - var(--hdrh,0px) - 22px);max-height:none;border-radius:14px;box-shadow:var(--shadow);margin:0}
+.docs-c{display:flex}
+.ctl .mp-w{max-height:none;flex:1;min-height:200px}
+.overlay.emb .rp-sec.ctl{display:flex;flex-direction:column;gap:8px;min-height:0}
+.ic{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:5px;border:2px solid #16a34a;background:#fff;color:#fff;font-size:11px;font-weight:900;line-height:1;padding:0;cursor:pointer;vertical-align:middle;box-sizing:border-box}
+.ic-gen{background:#16a34a}
+.ic-mix{background:linear-gradient(135deg,#16a34a 50%,#fff 50%);color:transparent}
+.ic.sel{outline:3px solid #2563eb;outline-offset:1px}
+.ic-pct{font-size:11px;font-weight:700;font-style:normal}
 .mpd{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid currentColor;box-sizing:border-box;vertical-align:middle}
 .mpd.mp-I{background:conic-gradient(currentColor 0 25%,transparent 0)}
 .mpd.mp-P{background:conic-gradient(currentColor 0 50%,transparent 0)}
@@ -1138,6 +1149,11 @@ body.wfija .planolayout:not(.s3)>.planoside{position:sticky;top:calc(var(--hdrh,
 .fv2 .fotos{display:flex;gap:8px;flex-wrap:wrap}
 .fv2 .fotos figure{margin:0;display:flex;flex-direction:column;gap:2px;font-size:11px;color:#475569;max-width:160px}
 .fv2 .fotos figure input[data-fedit]{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:6px;padding:4px 6px;font-size:12px}
+.fv2 .insp-it{display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid #eef2f7}
+.fv2 .insp-n{flex:1;min-width:0;font-size:13px}
+.fv2 .insp-q{font-size:11.5px;color:#64748b}
+.v2inf.gen{background:#dcfce7;border-color:#16a34a;color:#166534}
+.fv2 .pan.drop{outline:3px dashed #2563eb;outline-offset:-3px;background:#eff6ff}
 .fv2 .fotos figure .frow{display:flex;gap:4px;margin-top:2px}
 .fv2 .fotos figure .frow .cbtn{font-size:11px;padding:2px 6px;cursor:pointer}
 .fv2 .fotos figure.fpend img{outline:2px dashed #f59e0b;outline-offset:1px}
@@ -2092,7 +2108,7 @@ const v2numLocal=lid=>{ const D=window.__v2datos; const l=D&&(D.locales||[]).fin
 function v2Biblioteca(op){ op=op||{}; v2adjCargar().then(()=>v2BibAbrir(op)); }
 function v2BibAbrir(op){
   const esAdmin=!!(op.user&&op.user.rol==="admin"), puedeSubir=!!(op.user&&(op.user.rol==="admin"||op.user.rol==="editor"));
-  const raiz=document.querySelector(".app")||document.body; const ov=document.createElement("div"); ov.className="overlay bib-ov"; ov.style.zIndex=85;
+  const raiz=op.cont||document.querySelector(".app")||document.body; const ov=document.createElement("div"); ov.className="overlay bib-ov"+(op.cont?" emb":""); ov.style.zIndex=op.cont?"auto":85;
   const st={carpeta:op.carpeta||null,q:"",borrar:null,nueva:false};
   const carpetas=()=>{ const s=new Set(); v2arch.list.forEach(a=>{ const p=a.carpeta.split("/"); for(let i=1;i<=p.length;i++) s.add(p.slice(0,i).join("/")); }); if(st.carpeta) s.add(st.carpeta); return [...s].sort((a,b)=>a.localeCompare(b,"es",{numeric:true})); };
   const enlTxt=f=>{ const L=v2enlacesDe(f.id); if(!L.length) return "Sin enlazar"; const by={}; L.forEach(x=>{ const n=v2numLocal(x.local_id); (by[n]=by[n]||[]).push((x.el==="TAB"?"Tabiques":/::SOL/.test(x.el)?"Solado":/::CIE/.test(x.el)?"Cielorraso":"")+(x.cat?" › "+x.cat:"")); });
@@ -2110,9 +2126,9 @@ function v2BibAbrir(op){
           ${op.modo==="elegir"?`<button class="btn sm primary" data-elegir="${f.id}">Elegir</button>`:esAdmin?`<button class="btn sm${st.borrar===f.id?" danger":""}" data-borrar="${f.id}">${st.borrar===f.id?"¿Seguro? "+(v2enlacesDe(f.id).length?"se quita de "+v2enlacesDe(f.id).length+" inspección(es)":"")+" · tocá de nuevo":"🗑"}</button>`:""}</div>`).join("")||((q||st.carpeta)?`<div class="mq-vacio">No hay archivos acá.</div>`:"")}
       </div></div></div>`;
     const b=ov.querySelector(".bib-buscar"); b.oninput=()=>{ st.q=b.value; const pos=b.selectionStart; pinta(); const nb=ov.querySelector(".bib-buscar"); nb.focus(); nb.setSelectionRange(pos,pos); }; };
-  const cerrar=()=>{ ov.remove(); v2adj.subs.forEach(x=>x()); };
+  const cerrar=()=>{ ov.remove(); v2adj.subs.forEach(x=>x()); if(op.onCerrar) op.onCerrar(); };
   ov.addEventListener("click",e=>{ const t=e.target;
-    if(t===ov||t.closest("[data-b=cerrar]")) return cerrar();
+    if((t===ov&&!op.cont)||t.closest("[data-b=cerrar]")) return cerrar();
     const c=t.closest("[data-c]"); if(c){ st.carpeta=c.dataset.c; st.q=""; st.borrar=null; return pinta(); }
     const el=t.closest("[data-elegir]"); if(el){ const f=v2arch.list.find(a=>a.id===el.dataset.elegir); ov.remove(); if(f&&op.onElegir) op.onElegir(f); return; }
     const br=t.closest("[data-borrar]"); if(br){ if(st.borrar!==br.dataset.borrar){ st.borrar=br.dataset.borrar; return pinta(); } v2archBorrar(br.dataset.borrar); st.borrar=null; return pinta(); }
@@ -2592,7 +2608,47 @@ function rpDatos(local,el,et,coms){
 }
 /* recortes del plano: el local con las burbujas del elemento, y el sector con el local marcado */
 function rpImg(src){ return new Promise(r=>{ if(!src) return r(null); const im=new Image(); im.onload=()=>r(im); im.onerror=()=>r(null); im.src=src; }); }
+/* plano del informe con el Atlas: el local entero resaltado y, en tabiques, los tabiques del informe marcados sobre el local */
+function rpSvgJpg(svg,W,H){ return new Promise(res=>{ const u=URL.createObjectURL(new Blob([svg],{type:"image/svg+xml"})); const im=new Image();
+  im.onload=()=>{ const c=document.createElement("canvas"); c.width=W; c.height=H; const g=c.getContext("2d"); g.fillStyle="#fff"; g.fillRect(0,0,W,H); g.drawImage(im,0,0,W,H); URL.revokeObjectURL(u); res(c.toDataURL("image/jpeg",0.88)); };
+  im.onerror=()=>{ URL.revokeObjectURL(u); res(null); }; im.src=u; }); }
+async function rpPlanosAtlas(data,local,el){
+  if(!(await atlasCargar())) return null; const A=window.__atlas, nv=A&&A.niveles[local.nivel]; if(!nv) return null;
+  const AV=atlasVista(local.nivel,(data.locales||[]).filter(l=>l.nivel===local.nivel)); const ps=AV&&AV.match&&AV.match[local.local_id]; if(!ps||!ps.length) return null;
+  const PP=atlasPolys(ps); if(!PP.length) return null;
+  const poly=P=>"M"+P.map(q=>q[0].toFixed(3)+","+q[1].toFixed(3)).join("L")+"Z";
+  const bbOf=ms=>[Math.min(...ms.map(m=>m.bb[0])),Math.min(...ms.map(m=>m.bb[1])),Math.max(...ms.map(m=>m.bb[2])),Math.max(...ms.map(m=>m.bb[3]))];
+  const [lx0,ly0,lx1,ly1]=bbOf(ps), [px0,py0,px1,py1]=bbOf([].concat(...(data.locales||[]).filter(l=>l.nivel===local.nivel&&modG(l.modulo)===modG(local.modulo)).map(l=>AV.match[l.local_id]||[])).concat(ps));   // ubicación: el módulo del local
+  // tabiques del informe (los T de este informe) con su nombre
+  const tabs=[]; if(el.ts) (el.partes||[]).forEach(p=>{ const sg=AV.lineaTab(p,local)||[]; if(sg.length) tabs.push({T:"T"+(p.indice||"?"),sg}); });
+  const den=(x,y)=>PP.some(P=>atlasDentro(P,x,y));
+  // burbujas como en el plano de la app: los T del informe sobre su tabique, o la S / C en el centro del local
+  const bur=[]; tabs.forEach(t=>{ let sx=0,sy=0,tot=0; t.sg.forEach(q=>{ const L=Math.hypot(q[2]-q[0],q[3]-q[1]); sx+=L*(q[0]+q[2])/2; sy+=L*(q[1]+q[3])/2; tot+=L; }); if(!tot) return;
+    const c=[sx/tot,sy/tot]; let best=null; t.sg.forEach(q=>{ const dx=q[2]-q[0],dy=q[3]-q[1],L2=dx*dx+dy*dy||1e-9,L=Math.sqrt(L2),u=Math.max(0,Math.min(1,((c[0]-q[0])*dx+(c[1]-q[1])*dy)/L2)),x=q[0]+u*dx,y=q[1]+u*dy,d=Math.hypot(c[0]-x,c[1]-y);
+      if(!best||d<best.d) best={d,x,y,nx:-dy/L,ny:dx/L}; });
+    let o=0.42; if(!den(best.x+best.nx*o,best.y+best.ny*o)&&den(best.x-best.nx*o,best.y-best.ny*o)) o=-o; bur.push({x:best.x+best.nx*o,y:best.y+best.ny*o,t:t.T,r:0.3}); });
+  if(!el.ts){ const g=ps.reduce((a,b)=>((b.bb[2]-b.bb[0])*(b.bb[3]-b.bb[1])>(a.bb[2]-a.bb[0])*(a.bb[3]-a.bb[1])?b:a)); const lab=g.lab||[(g.bb[0]+g.bb[2])/2,(g.bb[1]+g.bb[3])/2];
+    bur.push({x:lab[0],y:lab[1],t:el.tipo==="SOLADO"?"S":"C",r:0.34,cuad:true}); }
+  const marca=(k,fuerte)=>{ const sw=v=>(v*k).toFixed(3); let h=`<path d="${PP.map(poly).join("")}" fill="${fuerte?"rgba(220,38,38,.30)":"rgba(22,163,74,.16)"}" stroke="${fuerte?"#dc2626":"#16a34a"}" stroke-width="${sw(fuerte?5:3.5)}" fill-rule="evenodd"/>`;
+    if(fuerte) return h;
+    tabs.forEach(t=>{ t.sg.forEach(q=>{ h+=`<line x1="${q[0]}" y1="${q[1]}" x2="${q[2]}" y2="${q[3]}" stroke="#16a34a" stroke-width="${sw(9)}" stroke-linecap="round"/>`; }); });
+    const R=Math.max(0.5,32*k);   // radio de la burbuja: mínimo 32 px en la imagen
+    bur.forEach(b=>{ const r=b.cuad?R*1.15:R;
+      h+=b.cuad?`<rect x="${(b.x-r).toFixed(3)}" y="${(b.y-r*0.75).toFixed(3)}" width="${(2*r).toFixed(3)}" height="${(1.5*r).toFixed(3)}" rx="${(r*0.3).toFixed(3)}" fill="#16a34a" stroke="#fff" stroke-width="${sw(3)}"/>`
+        :`<circle cx="${b.x.toFixed(3)}" cy="${b.y.toFixed(3)}" r="${r.toFixed(3)}" fill="#16a34a" stroke="#fff" stroke-width="${sw(3)}"/>`;
+      h+=`<text x="${b.x.toFixed(3)}" y="${b.y.toFixed(3)}" font-size="${(r*(b.t.length>2?0.78:0.95)).toFixed(3)}" font-weight="800" fill="#fff" text-anchor="middle" dominant-baseline="central" font-family="Arial,sans-serif">${b.t}</text>`; });
+    return h; };
+  const armar=(vb,W,fuerte)=>{ const H=Math.round(W*vb[3]/vb[2]), k=vb[2]/W;
+    return rpSvgJpg('<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="'+vb.map(v=>v.toFixed(3)).join(" ")+'" width="'+W+'" height="'+H+'"><style><![CDATA['+A.css+' .fondo{fill:#fff}]]></style><rect x="'+vb[0]+'" y="'+vb[1]+'" width="'+vb[2]+'" height="'+vb[3]+'" fill="#fff"/>'+nv.svg+marca(k,fuerte)+'</svg>',W,H).then(u=>u&&{u,r:H/W}); };
+  const mg=1.2, plano=[px0-mg,py0-mg,(px1-px0)+2*mg,(py1-py0)+2*mg];
+  // recorte del local: con aire alrededor y proporción apaisada
+  const lw=lx1-lx0, lh=ly1-ly0, pad=Math.max(1.5,0.3*Math.max(lw,lh)); let cw=lw+2*pad, ch=lh+2*pad; if(ch/cw<0.62) ch=cw*0.62; else cw=ch/0.62;
+  if(cw>plano[2]*0.6){ const s=await armar(plano,1500,false); return s?{zoom:null,ubic:null,solo:s.u,ratio:s.r,atlas:true}:null; }
+  const z=[(lx0+lx1)/2-cw/2,(ly0+ly1)/2-ch/2,cw,ch];
+  const zoom=await armar(z,1100,false), ubic=await armar(plano,900,true); if(!zoom||!ubic) return null;
+  return {zoom:zoom.u,ubic:ubic.u,atlas:true}; }
 async function rpPlanos(data,local,el){
+  try{ const at=await rpPlanosAtlas(data,local,el); if(at) return at; }catch(e){ console.warn("plano del informe",e); }
   const area=(data.areas||[]).find(a=>a.modulo===local.modulo&&a.nivel===local.nivel);
   const im=await rpImg(area&&area.plano_url); if(!im||local.plano_x==null||atlasNat(local.plano_x)) return {zoom:null,ubic:null};
   const W=im.naturalWidth,H=im.naturalHeight; const lx=local.plano_x/100*W, ly=local.plano_y/100*H;
@@ -2698,9 +2754,9 @@ async function rpGenerarPDF(args){ const {data,user,local,el,et,num,cfg,coms,fir
     p1.drawRectangle({x,y:y-h,width:w,height:h,borderColor:LI,borderWidth:1}); p1.drawImage(im,{x:x+(w-im.width*s)/2,y:y-h+(h-im.height*s)/2,width:im.width*s,height:im.height*s}); };
   if(pl.solo){ const nAx=1+D.docs.length+(D.fotos.length?1:0), libre=y-(54+20+16*(nAx+1)+M+40)-22;   // que entren abajo los indicadores y la tabla de anexos
     const hs=Math.max(hp,Math.min(330,pw*pl.ratio+4,libre)); await fit(pl.solo,M,pw,hs);   // plano entero: a todo el ancho y más alto
-    txt(p1,nNom(local.nivel)+" · "+mNom(local.modulo)+" — local "+local.numero+" recuadrado, con las burbujas de "+(el.ts?"los tabiques ("+el.ts.join(", ")+")":RP_ELNOM[el.tipo].toLowerCase()),M+4,y-hs-11,{size:7.5,c:GR}); y-=hs+22; }
+    txt(p1,nNom(local.nivel)+" · "+mNom(local.modulo)+" — local "+local.numero+(pl.atlas?" resaltado, con ":" recuadrado, con las burbujas de ")+(el.ts?"los tabiques ("+el.ts.join(", ")+")":RP_ELNOM[el.tipo].toLowerCase()),M+4,y-hs-11,{size:7.5,c:GR}); y-=hs+22; }
   else { await fit(pl.zoom,M,wz); await fit(pl.ubic,M+wz+10,wu);
-  txt(p1,"Local "+local.numero+" — burbujas de "+(el.ts?"los tabiques ("+el.ts.join(", ")+")":RP_ELNOM[el.tipo].toLowerCase()),M+4,y-hp-11,{size:7.5,c:GR});
+  txt(p1,"Local "+local.numero+" — "+(pl.atlas?"":"burbujas de ")+(el.ts?"los tabiques ("+el.ts.join(", ")+")":RP_ELNOM[el.tipo].toLowerCase()),M+4,y-hp-11,{size:7.5,c:GR});
   txt(p1,nNom(local.nivel)+" · "+mNom(local.modulo)+" — ubicación del local",M+wz+14,y-hp-11,{size:7.5,c:GR}); y-=hp+22; }
   const anexos=[["C","Todos","Checklist, comentarios vigentes y conformidad","—"]];
   D.docs.forEach((d,i)=>anexos.push(["D-"+(i+1),d.rubro||"General",d.cat||"Documento",d.name]));
@@ -2970,10 +3026,11 @@ function ImportarPanel({data,user,onClose,onGuardado}){
 const P_ID=p=>(p&&p.id)||"paquete";
 const YA_EXISTE=e=>/exist|duplicate|409/i.test(String((e&&(e.message||e.error||e.statusCode))||""));
 
-function ReporteEtapaPanel({data,user,modulo,nivel,onClose,onPerfil}){
+function ReporteEtapaPanel({data,user,modulo,nivel,onClose,onPerfil,embed}){
   const comCtx=React.useContext(ComCtx);
   const [, setAdjTick]=useAdj("__reportes__");   // carga los documentos y fotos guardados
-  const [tab,setTab]=useState("generar");
+  const [tab,setTab]=useState("control");
+  const [ctlSel,setCtlSel]=useState({});   // control: celdas elegidas para generar (local|elemento|etapa → true o los T)
   const [et,setEt]=useState("Primeros pasos");
   // filtro por sector (módulo) y planta: vale para Generar, Generados y Pendientes
   const [fMod,setFMod]=useState(modulo||""); const [fNiv,setFNiv]=useState(nivel||"");
@@ -3030,23 +3087,70 @@ function ReporteEtapaPanel({data,user,modulo,nivel,onClose,onPerfil}){
     catch(e){ setMsg("Error: "+(e.message||e)); } setBusy(false); }
   async function bajar(r){ const b=await rpPdfDe(r); if(b) rpBajar(b,r.archivo); else setMsg(CLON?"Ese PDF no está guardado en este navegador; generalo de nuevo.":"No encuentro el PDF de ese informe; generalo de nuevo."); }
   function marcar(r){ r.cargado=!r.cargado; r.cargado_por=r.cargado?(user.nombre||user.email):null; r.cargado_en=r.cargado?rpAhora():null; rpGuardarReg(); rpMarcarReal(r); setReg([...rpReg.list]); }
-  const pendientes=[]; data.locales.forEach(l=>V2_ETAPAS.forEach(e=>rpEstadoLocal(l,e).forEach(x=>{ if(!x.ok) return;
-    if(x.tsEst){ if(v2procore(l.local_id,x.el.tipo,e)) return; const m=rpTabsInformados(reg,l.local_id,e,true); if(m["*"]) return;
-      const falt=x.tsEst.filter(t=>t.ok&&!m[t.pid]); if(falt.length) pendientes.push({l,et:e,...x,el:{...x.el,ts:falt.map(t=>t.T)},gen:reg.find(r=>r.local_id===l.local_id&&r.el===x.el.id&&r.etapa===e)}); return; }
-    if(!v2procore(l.local_id,x.el.tipo,e)&&!reg.find(r=>r.local_id===l.local_id&&r.el===x.el.id&&r.etapa===e&&r.cargado)) pendientes.push({l,et:e,...x,gen:reg.find(r=>r.local_id===l.local_id&&r.el===x.el.id&&r.etapa===e)}); })));
   const puede=user.rol==="admin"||user.rol==="editor";
-  const regF=reg.filter(r=>enFil(locById[r.local_id])), pendF=pendientes.filter(p=>enFil(p.l));
-  return <div className="overlay" onClick={e=>{ if(e.target===e.currentTarget) onClose(); }}>
+  const regF=reg.filter(r=>enFil(locById[r.local_id]));
+  /* control: una fila por local y una columna por elemento y etapa, como el estado por local.
+     celda: "no" (falta: % del elemento), "lista" (completa, sin inspección), "mix" (tabiques: algunos T con inspección y otros completos sin ella), "gen" (inspección generada) */
+  const CT=["SOLADO","TABIQUE","CIELORRASO"];
+  const ctl=(tab==="control")?locs.map(l=>{ const c={}; V2_ETAPAS.forEach(e=>{ const xs=rpEstadoLocal(l,e); CT.forEach(t=>{ const ys=xs.filter(x=>x.el.tipo===t); if(!ys.length) return;
+      let gen=[], nuevos=0, listos=0, pct=0, motivo="", tsTxt2=[]; const selK=[];
+      ys.forEach(x=>{ pct+=x.pct||0; if(!x.ok&&x.motivo) motivo=x.motivo;
+        if(x.tsEst){ const m=rpTabsInformados(reg,l.local_id,e); x.tsEst.forEach(tt=>{ if(!tt.ok) return; const inf=m[tt.pid]||m["*"]; if(inf){ inf.forEach(r=>{ if(gen.indexOf(r)<0) gen.push(r); }); tsTxt2.push(tt.T+" "+inf.map(r=>r.num).join(",")); } else { nuevos++; listos++; tsTxt2.push(tt.T+" lista"); } });
+          const nv=x.tsEst.filter(tt=>tt.ok&&!(m[tt.pid]||m["*"])).map(tt=>tt.pid); if(nv.length) selK.push({k:l.local_id+"|"+x.el.id+"|"+e,v:nv}); }
+        else { const g=reg.filter(r=>r.local_id===l.local_id&&r.el===x.el.id&&r.etapa===e); g.forEach(r=>gen.push(r)); if(x.ok&&!g.length){ nuevos++; listos++; selK.push({k:l.local_id+"|"+x.el.id+"|"+e,v:true}); } } });
+      pct=Math.round(pct/ys.length);
+      const est=gen.length?(nuevos?"mix":"gen"):(listos?"lista":"no");
+      c[t+"|"+e]={est,pct,gen,selK,motivo,tsTxt:tsTxt2}; }); }); return {l,c}; }).filter(f=>Object.keys(f.c).length):[];
+  const ctlN=Object.values(ctlSel).filter(v=>v&&(!Array.isArray(v)||v.length)).length;
+  const ctlToggle=cel=>{ if(!puede||!cel.selK.length) return; setCtlSel(s=>{ const n={...s}; const on=cel.selK.some(q=>n[q.k]); cel.selK.forEach(q=>{ if(on) delete n[q.k]; else n[q.k]=q.v; }); return n; }); };
+  const ctlTodas=()=>{ const n={}; ctl.forEach(f=>Object.values(f.c).forEach(cel=>{ if(cel.est==="lista"||cel.est==="mix") cel.selK.forEach(q=>n[q.k]=q.v); })); setCtlSel(n); };
+  async function generarCtl(){ const porEt={}; Object.keys(ctlSel).forEach(k=>{ const v=ctlSel[k]; if(!v||(Array.isArray(v)&&!v.length)) return; const [lid,elid,e]=k.split("|"); const l=locById[lid]; if(!l) return;
+      const x=rpEstadoLocal(l,e).find(z=>z.el.id===elid); if(!x||!x.ok) return; (porEt[e]=porEt[e]||[]).push(x.tsEst?{l,...x,tabs:v}:{l,...x}); });
+    const n=Object.values(porEt).reduce((a,b)=>a+b.length,0); if(!n) return;
+    const fAhora=await v2PedirFirma(user,n); if(fAhora===undefined) return;
+    setBusy(true); setMsg("Generando…"); let tot=0;
+    try{ for(const e of V2_ETAPAS){ if(!porEt[e]) continue; const etN=V2_ETAPAS.indexOf(e)+1;
+        const res=await rpGenerarVarios({items:porEt[e],et:e,data,user,cfg,coms:(comCtx&&comCtx.coms)||[],juntar,firmaAhora:fAhora,nombreJunto:"E"+etN+"_"+(alcance==="obra"?"obra":(fMod||"todos")+"-"+(fNiv||"todas"))+"_"+porEt[e].length+"_informes.pdf"}); tot+=res.length; }
+      setReg([...rpReg.list]); setMsg("Listo: "+tot+" inspección(es) generada(s) ✓"); setCtlSel({});
+    }catch(err){ setMsg("Error: "+(err.message||err)); }
+    setBusy(false); }
+  let secC=null; const filasC=[];
+  ctl.forEach(f=>{ const k=modG(f.l.modulo)+"|"+f.l.nivel; if(k!==secC){ secC=k; filasC.push(<tr key={"s"+k} className="mp-sec"><td colSpan={10}>{mNom(modG(f.l.modulo))} · {nNom(f.l.nivel)}</td></tr>); }
+    filasC.push(<tr key={f.l.local_id}><td className="mp-loc"><span><b>{f.l.numero}</b> {f.l.nombre||""}</span></td>
+      {CT.map(t=>V2_ETAPAS.map((e,i)=>{ const cel=f.c[t+"|"+e]; const cls="mp-c"+(i===0?" mp-sep":"");
+        if(!cel) return <td key={t+e} className={cls}></td>;
+        const on=cel.selK.length&&cel.selK.some(q=>ctlSel[q.k]);
+        const tip=ELEM_NOM[t]+" · Etapa "+(i+1)+": "+(cel.est==="no"?"falta ("+cel.pct+"%"+(cel.motivo?" · "+cel.motivo:"")+")":cel.est==="lista"?"lista para generar":cel.est==="gen"?"inspección "+cel.gen.map(r=>r.num+" ("+r.fecha+")").join(", "):"en parte generada, en parte lista")+(cel.tsTxt.length?" · "+cel.tsTxt.join(" · "):"")+(cel.selK.length&&puede?" · tocá para "+(on?"sacarla":"elegirla"):cel.gen.length?" · tocá para verla":"");
+        return <td key={t+e} className={cls} title={tip}>{cel.est==="no"?(cel.pct>=100?<span className="ic-pct" style={{color:"#b91c1c"}}>📎 falta</span>:<span className="ic-pct" style={{color:colorPct(cel.pct)}}>{cel.pct}%</span>)
+          :<button className={"ic ic-"+cel.est+(on?" sel":"")} onClick={()=>{ if(cel.selK.length&&puede) ctlToggle(cel); else if(cel.gen.length) ver(cel.gen[cel.gen.length-1]); }}>{cel.est==="gen"?"✓":cel.est==="mix"?"◩":""}</button>}</td>; }))}</tr>); });
+  return <div className={"overlay"+(embed?" emb":"")} onClick={e=>{ if(!embed&&e.target===e.currentTarget) onClose(); }}>
     <div className="modal rp" style={{maxWidth:820}}>
-      <div className="mhead"><div><h2>🧾 Inspecciones (Procore)</h2><div style={{fontSize:12,opacity:.85}}>Una inspección por local, elemento y etapa (en tabiques, de los T que elijas), solo con la etapa al 100% · se sube como registro del ítem del Plan de acción</div></div>
+      <div className="mhead"><div><h2>🧾 Inspecciones</h2><div style={{fontSize:12,opacity:.85}}>Una inspección por local, elemento y etapa (en tabiques, de los T que elijas), solo con la etapa al 100%</div></div>
         <button className="x" onClick={onClose}>×</button></div>
       <div className="mbody">
-        <div className="rp-tabs">{[["generar","Generar"],["generados","Generados ("+regF.length+")"],["pend","Pendientes de Procore ("+pendF.length+")"]].map(([k,t])=>
+        <div className="rp-tabs">{[["control","Control"],["generar","Generar"],["generados","Generadas ("+regF.length+")"]].map(([k,t])=>
           <button key={k} className={tab===k?"on":""} onClick={()=>setTab(k)}>{t}</button>)}</div>
         <div className="rp-row rp-fil">
           <label><b>Sector</b><select value={fMod} onChange={e=>{ setFMod(e.target.value); setSel({}); }}><option value="">Todos</option>{MODS.map(m=><option key={m} value={m}>{mNom(m)}</option>)}</select></label>
           <label><b>Planta</b><select value={fNiv} onChange={e=>{ setFNiv(e.target.value); setSel({}); }}><option value="">Todas</option>{NIVS.map(([c,n])=><option key={c} value={c}>{n}</option>)}</select></label>
         </div>
+        {tab==="control" && <div className="rp-sec ctl">
+          <div className="mp-ley"><span><i className="ic-pct" style={{color:"#f59e0b"}}>45%</i> Falta</span><span><i className="ic-pct" style={{color:"#b91c1c"}}>📎 falta</i> Al 100%, falta documento</span><span><i className="ic ic-lista"></i> Lista para generar</span><span><i className="ic ic-mix">◩</i> Tabiques: en parte generada</span><span><i className="ic ic-gen">✓</i> Inspección generada</span><span><i className="ic ic-lista sel"></i> Elegida</span></div>
+          <div className="mp mp-w"><table><thead>
+            <tr><th rowSpan={2} className="mp-loc">Local</th>{CT.map(t=><th key={t} colSpan={3} className="mp-sep">{ELEM_NOM[t]}</th>)}</tr>
+            <tr>{CT.map(t=>V2_ETAPAS.map((e,i)=><th key={t+e} className={"mp-et"+(i===0?" mp-sep":"")} title={V2_ETQ[i]}>E{i+1}</th>))}</tr></thead>
+            <tbody>{filasC}</tbody></table>{!ctl.length && <div className="mq-vacio">No hay locales con esos filtros.</div>}</div>
+          <div className="rp-pie">
+            {puede && <button className="lnk" onClick={ctlTodas}>Elegir todas las listas</button>}
+            {puede && ctlN>0 && <button className="lnk" onClick={()=>setCtlSel({})}>Ninguna</button>}
+            <label style={{display:"flex",gap:6,alignItems:"center"}}><input type="checkbox" checked={juntar} onChange={e=>setJuntar(e.target.checked)}/> Juntar en un solo PDF por etapa</label>
+            <span style={{flex:1}}>{msg && <span className={msg.startsWith("Error")?"rp-no":"rp-ok"}>{msg}</span>}</span>
+            <button className="btn primary" disabled={!ctlN||busy||!puede} onClick={generarCtl}>{busy?"Generando…":"🧾 Generar "+(ctlN||"")+(ctlN===1?" inspección":" inspecciones")}</button>
+          </div>
+          <div className="rp-firma">Firma como <b>{(perfil.titulo?perfil.titulo+" ":"")+(user.nombre||user.email)}</b>
+            {perfil.firma ? <img src={perfil.firma} alt="firma"/> : <span className="rp-no">sin firma cargada</span>}
+            <button className="lnk" onClick={onPerfil}>{perfil.firma?"Cambiar en Mi perfil":"Cargar firma en Mi perfil"}</button></div>
+        </div>}
         {tab==="generar" && <div className="rp-sec">
           <div className="rp-row">
             <label><b>Etapa</b><select value={et} onChange={e=>{ setEt(e.target.value); setSel({}); }}>{V2_ETAPAS.map((e,i)=><option key={e} value={e}>{V2_ETQ[i]}</option>)}
@@ -3068,7 +3172,7 @@ function ReporteEtapaPanel({data,user,modulo,nivel,onClose,onPerfil}){
                 <input type="checkbox" disabled={!f.ok||!puede} checked={f.tsEst?tSel(f).length>0:!!sel[f.k]} onChange={()=>setSel(s=>({...s,[f.k]:f.tsEst?(tSel(f).length?[]:tDef(f)):!s[f.k]}))}/>
                 <span className="rp-n">{RP_ELNOM[f.el.tipo]}{f.el.ts?" "+tsTxt(f.el.ts):""}</span>
                 <span className="rp-bar"><span style={{width:(f.pct||0)+"%",background:f.ok?"#16a34a":colorPct(f.pct||0)}}></span></span>
-                {f.ok ? <span className="rp-ok">✔ {f.parcial?f.tsEst.filter(t=>t.ok).length+" de "+f.tsEst.length+" completos":"Completa"}{aprob(f)?" · "+v2procoreTxt(aprob(f)).toLowerCase():cargado(f)?" · cargado":""}{generado(f)?" · ya generado":""}</span> : <span className="rp-no">{f.motivo}{aprob(f)?" · ⚠ "+v2procoreTxt(aprob(f)).toLowerCase():""}</span>}
+                {f.ok ? <span className="rp-ok">✔ {f.parcial?f.tsEst.filter(t=>t.ok).length+" de "+f.tsEst.length+" completos":"Completa"}{generado(f)?" · ya generada":""}</span> : <span className="rp-no">{f.motivo}</span>}
                 {f.ok && generado(f) && !f.tsEst && <button className="btn sm" style={{marginLeft:6}} onClick={e=>{ e.preventDefault(); e.stopPropagation(); ver(generado(f)); }}>👁 Ver</button>}
               </label>
               {f.tsEst && <div className="rp-ts">{f.tsEst.map(t=>{ const m=tInf(f); const inf=m[t.pid]||m["*"]; const on=tSel(f).indexOf(t.pid)>=0;
@@ -3079,7 +3183,7 @@ function ReporteEtapaPanel({data,user,modulo,nivel,onClose,onPerfil}){
               </React.Fragment>)}
             </div>)}
           </div>
-          <details className="rp-cfg"><summary>Datos de Procore y firmas</summary>
+          <details className="rp-cfg"><summary>Datos del informe y firmas</summary>
             <div className="rp-grid">
               <label>Obra<input value={cfg.obra} onChange={e=>setC("obra",e.target.value)}/></label>
               <label>Plan de acción<input value={cfg.plan} onChange={e=>setC("plan",e.target.value)}/></label>
@@ -3109,17 +3213,6 @@ function ReporteEtapaPanel({data,user,modulo,nivel,onClose,onPerfil}){
             <button className="btn sm" onClick={()=>ver(r)}>👁 Ver</button>
             {puede && <button className="btn sm" disabled={busy} onClick={()=>regenerar(r)} title="Rehacer el informe con los datos de hoy (mismo número)">↻ Regenerar</button>}
             <button className="btn sm" onClick={()=>bajar(r)}>⬇ PDF</button>
-            {v2procore(r.local_id,r.elTipo,r.etapa)
-              ? <span className="rp-chk on">✔ {v2procoreTxt(v2procore(r.local_id,r.elTipo,r.etapa))}</span>
-              : <label className={"rp-chk"+(r.cargado?" on":"")}><input type="checkbox" checked={!!r.cargado} onChange={()=>marcar(r)}/> Cargado en Procore{r.cargado?<small> · {r.cargado_por} · {r.cargado_en}</small>:null}</label>}
-          </div>)}
-        </div>}
-        {tab==="pend" && <div className="rp-sec">
-          <div className="hint">Locales y elementos con la etapa completa cuyo informe todavía no se marcó como cargado en Procore (los aprobados en el seguimiento del plan de acción no figuran).</div>
-          {!pendF.length && <div className="cvacio">No hay pendientes{fMod||fNiv?" en ese sector y planta":""}.</div>}
-          {pendF.map(p=><div key={p.l.local_id+p.el.id+p.et} className="rp-it">
-            <span className="rp-n"><b>{p.l.numero}</b> {p.l.nombre} · {p.l.modulo}-{p.l.nivel} · {RP_ELNOM[p.el.tipo]} · {p.et}</span>
-            <span className={p.gen?"rp-ok":"rp-no"}>{p.gen?"Generado, falta cargar":"Sin generar"}</span>
           </div>)}
         </div>}
       </div></div></div>;
@@ -3178,7 +3271,7 @@ async function iaPDF({data,R,titulo,fg,user}){
   const fe="Fecha: "+rpAhora(); txt(fe,A4[0]-M-fR.widthOfTextAtSize(fe,9),y-14,{size:9,c:GR});
   y-=44; pg.drawRectangle({x:M,y,width:pw,height:2.5,color:AZ}); y-=12;
   if(filtroActivo(fg)){ pg.drawRectangle({x:M,y:y-18,width:pw,height:18,color:rgb(1,0.93,0.8)}); txt("Filtro activo: "+textoFiltro(fg)+" (todos los porcentajes son de lo filtrado)",M+8,y-12.5,{b:true,size:8.5,c:rgb(0.57,0.25,0.05)}); y-=26; }
-  const kp=[[R.general+"%","avance "+(filtroActivo(fg)?"de lo filtrado":"general")],[String(R.informes.listos),"etapas completas (listas para informe)"],[String(R.informes.carg),"informes cargados en Procore"],[String(R.comsLista.length),"comentarios vigentes"]];
+  const kp=[[R.general+"%","avance "+(filtroActivo(fg)?"de lo filtrado":"general")],[String(R.informes.listos),"etapas completas (listas para informe)"],[String(R.informes.gen),"inspecciones generadas"],[String(R.comsLista.length),"comentarios vigentes"]];
   const kw=(pw-30)/4; kp.forEach(([n,t],i)=>{ const x=M+i*(kw+10); pg.drawRectangle({x,y:y-46,width:kw,height:46,borderColor:LI,borderWidth:1});
     txt(n,x+kw/2-fB.widthOfTextAtSize(n,17)/2,y-22,{b:true,size:17,c:i?AZ:hex(colorPct(R.general))});
     const ls=[]; let l=""; rpTx(t).split(" ").forEach(w=>{ const tt=l?l+" "+w:w; if(fR.widthOfTextAtSize(tt,7.5)>kw-8){ ls.push(l); l=w; } else l=tt; }); ls.push(l);
@@ -3188,8 +3281,8 @@ async function iaPDF({data,R,titulo,fg,user}){
   sec("Avance por etapa"); R.etapas.forEach(e=>barra(e.nom,e.pct,e.comp+" de "+e.tot+" completas"));
   sec("Avance por rubro"); R.rubros.forEach(g=>{ ensure(30); txt(g.gn.toUpperCase(),M,y-10,{b:true,size:8,c:rgb(0.18,0.36,0.56)}); y-=14; g.items.forEach(r=>barra(r.nom,r.pct,null,10)); y-=4; });
   sec("Locales más atrasados"); R.atrasados.forEach(a=>barra(a.l.modulo+"-"+a.l.nivel+" "+a.l.numero+" · "+(a.l.nombre||""),a.pct));
-  sec("Inspecciones (Procore)");
-  [["Etapas completas, listas para informe",R.informes.listos],["Informes generados",R.informes.gen],["Cargados en Procore",R.informes.carg],["Pendientes de cargar",R.informes.pend]]
+  sec("Inspecciones");
+  [["Etapas completas, listas para inspección",R.informes.listos],["Inspecciones generadas",R.informes.gen]]
     .forEach(([k,v])=>{ ensure(14); txt(k,M,y-10,{size:9}); txt(String(v),M+260,y-10,{b:true,size:9}); y-=14; });
   if(false) R.comsLista.forEach(c=>{   // v2: los comentarios salieron del informe de avance (ver 💬 Comentarios) const ws=rpTx(c.texto).split(/\s+/); const ln=[]; let l=""; ws.forEach(w=>{ const t=l?l+" "+w:w; if(fR.widthOfTextAtSize(t,8.5)>pw-150){ ln.push(l); l=w; } else l=t; }); if(l) ln.push(l);
     ensure(14+ln.length*10); txt(c.loc+" · "+c.el,M,y-10,{b:true,size:8.5}); { let r=rpTx(c.ref); while(r.length>4&&fR.widthOfTextAtSize(r,7)>140) r=r.slice(0,-2); if(r!==rpTx(c.ref)) r=r.replace(/\s*\S?$/,"")+"…"; txt(r,M,y-20,{size:7,c:GR}); }
@@ -3214,6 +3307,8 @@ function mapaEstado(local,tipo,et,fg){
   const comp=ps.filter(x=>x.p===100).length;
   return comp===ps.length?"C":comp>0?"P":ps.some(x=>x.p>0||x.ini)?"I":"S"; }
 function MapaLocales({locs,fg,onIr}){
+  const [reg,setReg]=useState(rpReg.list||[]); useEffect(()=>{ let v=true; rpCargarReg().then(l=>{ if(v) setReg([...(l||[])]); }); return ()=>{ v=false; }; },[]);
+  const insp=(l,t,et)=>reg.filter(r=>r.local_id===l.local_id&&r.etapa===et&&r.elTipo===t);
   const tipos=["SOLADO","TABIQUE","CIELORRASO"].filter(t=>!fg.elementos.length||fg.elementos.indexOf(t)>=0);
   const ets=V2_ETAPAS.map((et,i)=>({et,n:i+1})).filter(x=>!fg.etapas.length||fg.etapas.indexOf(x.et)>=0);
   const cols=[]; tipos.forEach(t=>ets.forEach(x=>cols.push({t,et:x.et,n:x.n})));
@@ -3223,14 +3318,19 @@ function MapaLocales({locs,fg,onIr}){
   let sec=null; const cuerpo=[];
   filas.forEach(f=>{ const k=modG(f.l.modulo)+"|"+f.l.nivel; if(k!==sec){ sec=k; cuerpo.push(<tr key={"s"+k} className="mp-sec"><td colSpan={cols.length+1}>{mNom(modG(f.l.modulo))} · {nNom(f.l.nivel)}</td></tr>); }
     cuerpo.push(<tr key={f.l.local_id}><td className="mp-loc">{onIr?<button onClick={()=>onIr(f.l)} title="Abrir el local"><b>{f.l.numero}</b> {f.l.nombre||""}</button>:<span><b>{f.l.numero}</b> {f.l.nombre||""}</span>}</td>
-      {f.v.map((x,i)=><td key={i} className={"mp-c"+(x?" mp-"+x:"")+(i>0&&cols[i].t!==cols[i-1].t?" mp-sep":"")} title={x?ELEM_NOM[cols[i].t]+" · Etapa "+cols[i].n+": "+MAPA_EST[x].t:""}>{x?<i className={"mpd mp-"+x}/>:""}</td>)}</tr>); });
+      {f.v.map((x,i)=><td key={i} className={"mp-c"+(x?" mp-"+x:"")+(i>0&&cols[i].t!==cols[i-1].t?" mp-sep":"")} title={x?ELEM_NOM[cols[i].t]+" · Etapa "+cols[i].n+": "+MAPA_EST[x].t+(insp(f.l,cols[i].t,cols[i].et).length?" · con inspección":""):""}>{x?<i className={"mpd mp-"+x}/>:""}{(()=>{ const g=insp(f.l,cols[i].t,cols[i].et); return g.length?<span className="mp-insp" title={"Inspección generada: "+g.map(r=>r.num+" ("+r.fecha+")").join(", ")}/>:null; })()}</td>)}</tr>); });
   return <div className="mp">
-    <div className="mp-ley">{["S","I","P","C","na"].map(k=><span key={k}><i className={"mpd mp-"+k}/> {MAPA_EST[k].t}{tot[k]?<small> ({tot[k]})</small>:null}</span>)}</div>
+    <div className="mp-ley">{["S","I","P","C","na"].map(k=><span key={k}><i className={"mpd mp-"+k}/> {MAPA_EST[k].t}{tot[k]?<small> ({tot[k]})</small>:null}</span>)}<span><span className="mp-insp"/> Inspección generada</span></div>
     <div className="qc" style={{fontSize:12,color:"#64748b"}}>Tabiques en combinada y cielorrasos: Parcial = algunos completos y otros no. Vacío = el local no tiene ese elemento o esa etapa.</div>
     <div className="mp-w"><table><thead>
       <tr><th rowSpan={2} className="mp-loc">Local</th>{tipos.map(t=><th key={t} colSpan={ets.length} className="mp-sep">{ELEM_NOM[t]}</th>)}</tr>
       <tr>{cols.map((c,i)=><th key={i} className={"mp-et"+(i>0&&c.t!==cols[i-1].t?" mp-sep":"")} title={V2_ETQ[c.n-1]}>E{c.n}</th>)}</tr></thead>
       <tbody>{cuerpo}</tbody></table>{!filas.length && <div className="mq-vacio">No hay locales con estos filtros.</div>}</div></div>; }
+/* 📂 Documentos dentro del panel del medio (compu) */
+function DocsCentro({user,onClose}){ const ref=useRef(null); const cb=useRef(onClose); cb.current=onClose;
+  useEffect(()=>{ const c=ref.current; let vivo=true; v2adjCargar().then(()=>{ if(vivo&&c) v2BibAbrir({user,cont:c,onCerrar:()=>{ if(vivo) cb.current(); }}); });
+    return ()=>{ vivo=false; if(c) c.innerHTML=""; }; },[]);
+  return <div className="lv-embed docs-c" ref={ref}></div>; }
 /* vista principal en compu: sin local abierto (o con el botón Mapa), el panel del medio muestra el mapa por local.
    Tiene sus propios filtros, iguales a los de arriba, pero se pueden dejar todos sin marcar: sin sector = todos, sin planta = todas,
    sin elemento ni etapa = todas las columnas. Lo elegido se recuerda en este equipo. */
@@ -3254,7 +3354,7 @@ function MapaObra({data,modulo,nivel,opc,onIr}){
       <button className="mpf-x" disabled={!hay} title={hay?"Ver todo (sin ningún filtro)":"Se ve todo"} onClick={()=>setF(()=>({mods:[],nivs:[],elementos:[],etapas:[],rubros:[]}))}>Ver todo</button>
     </div>
     <MapaLocales locs={locs} fg={fg} onIr={onIr}/></div></div>; }
-function InformeAvancePanel({data,user,modulo,nivel,filtro,opc,onClose,onIr}){
+function InformeAvancePanel({data,user,modulo,nivel,filtro,opc,onClose,onIr,embed}){
   useAdj("__informe__");
   const [vista,setVista]=useState(()=>{ try{ return localStorage.getItem("av_ia_vista")||"resumen"; }catch(e){ return "resumen"; } });
   const cambiarVista=v=>{ setVista(v); try{ localStorage.setItem("av_ia_vista",v); }catch(e){} };
@@ -3268,9 +3368,9 @@ function InformeAvancePanel({data,user,modulo,nivel,filtro,opc,onClose,onIr}){
   const Bar=({nom,pct,extra,sub})=><div className={"ia-b"+(sub?" sub":"")}><span className="ia-n">{nom}</span>
     <span className="ia-t"><span style={{width:pct+"%",background:colorPct(pct)}}></span></span><b style={{color:colorPct(pct)}}>{pct}%</b>{extra?<small>{extra}</small>:null}</div>;
   async function pdf(){ setBusy(true); setMsg(""); try{ rpBajar(await iaPDF({data,R,titulo,fg,user}),"Informe_avance_"+(alc==="obra"?"obra":modulo+"-"+nivel)+"_"+new Date().toISOString().slice(0,10)+".pdf"); }catch(e){ setMsg("Error: "+(e.message||e)); } setBusy(false); }
-  return <div className="overlay" onClick={e=>{ if(e.target===e.currentTarget) onClose(); }}>
+  return <div className={"overlay"+(embed?" emb":"")} onClick={e=>{ if(!embed&&e.target===e.currentTarget) onClose(); }}>
     <div className="modal ia" style={{maxWidth:820}}>
-      <div className="mhead"><div><h2>📊 Informe de avance</h2><div style={{fontSize:12,opacity:.85}}>{titulo}{filtroActivo(fg)?" · solo lo filtrado: "+textoFiltro(fg):""}</div></div>
+      <div className="mhead"><div><h2>📊 Resumen de avance</h2><div style={{fontSize:12,opacity:.85}}>{titulo}{filtroActivo(fg)?" · solo lo filtrado: "+textoFiltro(fg):""}</div></div>
         <button className="x" onClick={onClose}>×</button></div>
       <div className="mbody">
         <div className="ia-top">
@@ -3280,21 +3380,21 @@ function InformeAvancePanel({data,user,modulo,nivel,filtro,opc,onClose,onIr}){
             <MultiFiltro label="Etapa" opciones={opc.etapas} valor={fg.etapas} onChange={v=>setFg(f=>({...f,etapas:v}))}/>
             <MultiFiltro label="Rubro" opciones={opc.rubros} valor={fg.rubros} onChange={v=>setFg(f=>({...f,rubros:v}))} grupos={grupoRubro}/></span>}
           <span style={{flex:1}}>{msg&&<span className="rp-no">{msg}</span>}</span>
-          {vista==="resumen" && <button className="btn primary" disabled={busy} onClick={pdf}>{busy?"Armando PDF…":"⬇ Descargar PDF"}</button>}</div>
-        <div className="rp-tabs">{[["resumen","Resumen"],["mapa","Mapa por local"]].map(([k,t])=><button key={k} className={vista===k?"on":""} onClick={()=>cambiarVista(k)}>{t}</button>)}</div>
-        {vista==="mapa" ? <MapaLocales locs={locs} fg={fg} onIr={onIr?(l=>{ onClose(); onIr(l); }):null}/> : <>
+          {(embed||vista==="resumen") && <button className="btn primary" disabled={busy} onClick={pdf}>{busy?"Armando PDF…":"⬇ Descargar PDF"}</button>}</div>
+        {!embed && <div className="rp-tabs">{[["resumen","Resumen"],["mapa","Estado por local"]].map(([k,t])=><button key={k} className={vista===k?"on":""} onClick={()=>cambiarVista(k)}>{t}</button>)}</div>}
+        {!embed && vista==="mapa" ? <MapaLocales locs={locs} fg={fg} onIr={onIr?(l=>{ onClose(); onIr(l); }):null}/> : <>
         <div className="ia-kpis">
           <div><b style={{color:colorPct(R.general)}}>{R.general}%</b><span>avance {filtroActivo(fg)?"de lo filtrado":"general"}</span></div>
           <div><b>{R.informes.listos}</b><span>etapas completas, listas para informe</span></div>
-          <div><b>{R.informes.carg}</b><span>informes cargados en Procore</span></div>
+          <div><b>{R.informes.gen}</b><span>inspecciones generadas</span></div>
 </div>
         <h4>Por sector</h4>{R.sectores.filter(s=>s.hay).map(s=><Bar key={s.nom} nom={s.nom} pct={s.pct} extra={s.n+" locales"}/>)}
         <h4>Por elemento</h4>{R.elementos.map(e=><Bar key={e.nom} {...e}/>)}
         <h4>Por etapa</h4>{R.etapas.map(e=><Bar key={e.nom} nom={e.nom} pct={e.pct} extra={e.comp+" de "+e.tot+" completas"}/>)}
         <h4>Por rubro</h4>{R.rubros.map(g=><div key={g.gn}><div className="ia-g">{g.gn}</div>{g.items.map(r=><Bar key={r.nom} nom={r.nom} pct={r.pct} sub/>)}</div>)}
         <h4>Locales más atrasados</h4>{R.atrasados.map(a=><Bar key={a.l.local_id} nom={a.l.modulo+"-"+a.l.nivel+" "+a.l.numero+" · "+(a.l.nombre||"")} pct={a.pct}/>)}
-        <h4>Inspecciones (Procore)</h4>
-        <div className="ia-inf"><span>Listas para informe <b>{R.informes.listos}</b></span><span>Generados <b>{R.informes.gen}</b></span><span>Cargados <b>{R.informes.carg}</b></span><span>Pendientes de cargar <b>{R.informes.pend}</b></span></div>
+        <h4>Inspecciones</h4>
+        <div className="ia-inf"><span>Etapas listas para inspección <b>{R.informes.listos}</b></span><span>Inspecciones generadas <b>{R.informes.gen}</b></span></div>
         </>}
       </div></div></div>;
 }
@@ -3345,7 +3445,7 @@ const v2fechaCom=c=>String(c.editado_en&&c.editado_en>c.creado_en?c.editado_en:c
 })();
 
 /* v2: 💬 Comentarios — todos los comentarios de la obra ordenados por local, con sus respuestas y fotos */
-function ComentariosObraPanel({data,user,onClose,onIr,visto,inicial}){
+function ComentariosObraPanel({data,user,onClose,onIr,visto,inicial,embed}){
   const comCtx=React.useContext(ComCtx);
   const [ver,setVer]=useState(inicial||"abiertos"); const [q,setQ]=useState(""); const [sector,setSector]=useState("todos"); const [orden,setOrden]=useState("recientes");
   const [resp,setResp]=useState(null); const [txt,setTxt]=useState(""); const [env,setEnv]=useState(false);
@@ -3385,12 +3485,12 @@ function ComentariosObraPanel({data,user,onClose,onIr,visto,inicial}){
       {resp===c.id && <div className="cobra-rs"><textarea className="cobra-rt" rows={2} autoFocus value={txt} onChange={e=>setTxt(e.target.value)} placeholder="Escribí tu respuesta (con @ mencionás a alguien)"/>
         <div className="cobra-acc"><button className="btn sm" onClick={()=>{ setResp(null); setTxt(""); }}>Cancelar</button><button className="btn sm primary" disabled={env||!txt.trim()} onClick={()=>responder(c)}>{env?"Enviando…":"Responder"}</button></div></div>}
       <div className="cobra-acc">{!c.cerrado&&resp!==c.id && <button className="btn sm" onClick={()=>{ setResp(c.id); setTxt(""); }}>↩ Responder{rs.length?" ("+rs.length+")":""}</button>}
-        <button className="btn sm" onClick={()=>{ onClose(); onIr(l,c.parte_id); }}>Ver en el local ›</button></div>
+        <button className="btn sm" onClick={()=>{ if(!embed) onClose(); onIr(l,c.parte_id); }}>Ver en el local ›</button></div>
     </div>; };
   const grupos={}; raiz.forEach(c=>{ (grupos[c.local_id]=grupos[c.local_id]||[]).push(c); });
   const lids=Object.keys(grupos).sort((a,b)=>{ const A=locById[a],B=locById[b];
     return ordM(A.modulo)-ordM(B.modulo)||ordN(A.nivel)-ordN(B.nivel)||String(A.numero||"").localeCompare(String(B.numero||""),"es",{numeric:true}); });
-  return <div className="overlay" onClick={e=>{ if(e.target===e.currentTarget) onClose(); }}><div className="modal cobra" style={{maxWidth:820}}>
+  return <div className={"overlay"+(embed?" emb":"")} onClick={e=>{ if(!embed&&e.target===e.currentTarget) onClose(); }}><div className="modal cobra" style={{maxWidth:820}}>
     <div className="mhead cobra-h"><div className="cobra-ht"><div><h2>💬 Comentarios</h2><div style={{fontSize:12,opacity:.85}}>{nAb} abiertos en toda la obra</div></div><button className="btn sm" onClick={onClose}>✕</button></div>
       <div className="cobra-f">
         <span className="seg">{[["abiertos","Abiertos"],["nuevos","Nuevos"+(nNue?" ("+nNue+")":"")],["menciones","@ Para mí"+(nMen?" ("+nMen+")":"")],["cerrados","Superados"],["todos","Todos"]].map(([k,t])=><button key={k} className={ver===k?"on":""} onClick={()=>setVer(k)}>{t}</button>)}</span>
@@ -3403,7 +3503,7 @@ function ComentariosObraPanel({data,user,onClose,onIr,visto,inicial}){
       {orden==="recientes" && raiz.length>0 && <div className="cobra-l">{raiz.map(c=>tarjeta(c,true))}</div>}
       {orden==="local" && lids.map(lid=>{ const l=locById[lid]; return <div key={lid} className="cobra-l">
         <div className="cobra-lh"><b>{l.numero} · {l.nombre}</b><span>{mNom(l.modulo)} · {nNom(l.nivel)}</span><span style={{flex:1}}></span>
-          <button className="btn sm" onClick={()=>{ onClose(); onIr(l,null); }}>Abrir local ›</button></div>
+          <button className="btn sm" onClick={()=>{ if(!embed) onClose(); onIr(l,null); }}>Abrir local ›</button></div>
         {grupos[lid].map(c=>tarjeta(c,false))}</div>; })}
     </div></div></div>;
 }
@@ -4126,13 +4226,20 @@ function v2elementos(partes,vista){
 const v2fase=(p,et)=>(p.fases||[]).find(f=>f.nombre===et);
 const v2grupo=(f,sub)=>(f&&f.grupos||[]).find(g=>(g.nombre||"")===(sub||""));
 const v2tarea=(p,et,sub,rub)=>{ const g=v2grupo(v2fase(p,et),sub); return g?(g.tareas||[]).find(t=>t.nombre===rub):null; };
+/* ítem que la matriz marca con documento obligatorio: vale aunque la parte guardada no tenga la marca (locales cargados antes, borradores abiertos) */
+let v2reqC={pl:null,set:null};
+function v2reqPl(tipo,sub,rub,s){ if(!s||s.req_exento) return false; if(s.req_doc) return true;
+  const pls=window.__v2datos&&window.__v2datos.plantillas; if(!pls) return false;
+  if(v2reqC.pl!==pls){ const set=new Set(); Object.keys(pls).forEach(t=>(Array.isArray(pls[t])?pls[t]:[]).forEach(f=>(f.grupos||[]).forEach(g=>(g.tareas||[]).forEach(ta=>(ta.subs||[]).forEach(x=>{ if(x.req) set.add([t,normNom(g.nombre),normNom(ta.nombre),normNom(x.g),normNom(x.n)].join("|")); })))));
+    v2reqC={pl:pls,set}; }
+  return v2reqC.set.has([tipo,normNom(sub),normNom(rub),normNom(s.grupo),normNom(s.nombre)].join("|")); }
 /* estructura (subetapas › rubros) de una etapa, tomada de la primera parte; en Terminaciones, unión de rubros elegidos */
 function v2estructura(el,et){
   const f0=v2fase(el.partes[0],et); if(!f0) return null;
   if(f0.perLocal){ const nombres=[]; const items={};
     el.partes.forEach(p=>{ const f=v2fase(p,et); (f&&f.grupos||[]).forEach(g=>(g.tareas||[]).forEach(t=>{ if(nombres.indexOf(t.nombre)<0){ nombres.push(t.nombre); items[t.nombre]=t; } })); });
-    return {perLocal:true,subetapas:[{nombre:"",rubros:nombres.map(n=>({nombre:n,items:(items[n].subtareas||[]).map(s=>({sr:s.grupo||"",n:s.nombre,req:!!s.req_doc}))}))}]}; }
-  return {perLocal:false,subetapas:(f0.grupos||[]).map(g=>({nombre:g.nombre||"",rubros:(g.tareas||[]).map(t=>({nombre:t.nombre,items:(t.subtareas||[]).map(s=>({sr:s.grupo||"",n:s.nombre,req:!!s.req_doc}))}))}))};
+    return {perLocal:true,subetapas:[{nombre:"",rubros:nombres.map(n=>({nombre:n,items:(items[n].subtareas||[]).map(s=>({sr:s.grupo||"",n:s.nombre,req:v2reqPl(el.partes[0].tipo,"",n,s)}))}))}]}; }
+  return {perLocal:false,subetapas:(f0.grupos||[]).map(g=>({nombre:g.nombre||"",rubros:(g.tareas||[]).map(t=>({nombre:t.nombre,items:(t.subtareas||[]).map(s=>({sr:s.grupo||"",n:s.nombre,req:v2reqPl(el.partes[0].tipo,g.nombre,t.nombre,s)}))}))}))};
 }
 /* filas de un rubro: tabiques agrupados por la letra guardada en la tarea ("NA" = no aplica en ese T) */
 function v2filas(el,et,sub,rub){
@@ -4151,7 +4258,7 @@ function v2hojas(fila,et,sub,rub){
   if(!subs.length){ const objs=()=>fila.partes.map(p=>v2tarea(p,et,sub,rub)).filter(Boolean);
     return [{i:"r",n:rub,sr:"",req:false,all:()=>todos(objs),get:()=>v2rollup(todos(objs)),meta:()=>t0,objs}]; }
   return subs.map((s,i)=>{ const objs=()=>fila.partes.map(p=>{ const t=v2tarea(p,et,sub,rub); return t&&t.subtareas&&t.subtareas[i]; }).filter(Boolean);
-    return {i,n:s.nombre,sr:s.grupo||"",req:!!s.req_doc,all:()=>todos(objs),get:()=>v2rollup(todos(objs)),meta:()=>s,objs}; });
+    return {i,n:s.nombre,sr:s.grupo||"",req:v2reqPl(fila.partes[0].tipo,sub,rub,s),all:()=>todos(objs),get:()=>v2rollup(todos(objs)),meta:()=>s,objs}; });
 }
 
 /* ===================== CONTROL DIMENSIONAL (verificación geométrica) =====================
@@ -4675,6 +4782,7 @@ function FichaV2({draft,mutar,editable,user,local,filtro,adj,adjOps,fotoOps,orde
   const pRef=useRef(props); pRef.current=props;
   const [tick,setTick]=useState(0);
   const redraw=()=>setTick(t=>t+1);
+  useEffect(()=>{ let v=true; rpCargarReg().then(()=>{ if(v) redraw(); }); return ()=>{ v=false; }; },[]);   // inspecciones generadas: se ven en cada etapa
   // v2: Combinada / Por tabique se elige en el título de la ventana del local
   if(vista && ui.current.vista!==vista){ ui.current.vista=vista; ui.current.panel=null; ui.current.pasoSel=null; }
   // órdenes desde la ventana del local: "cerrar" = todo cerrado; "abrir" = abrir ese elemento y saltar ahí sin deslizar
@@ -4689,8 +4797,18 @@ function FichaV2({draft,mutar,editable,user,local,filtro,adj,adjOps,fotoOps,orde
   useEffect(()=>{ const el=ref.current; if(!el) return;
     const h=e=>v2click(e,pRef.current,ui.current,redraw,el); const c=e=>v2change(e,pRef.current,ui.current,redraw,el);
     const k=e=>{ if(e.key==="Escape"){ const U=ui.current; if(U.resumen){U.resumen=null;redraw();} else if(U.panel){U.panel=null;redraw();} } };
+    // fotos de la inspección: también se pueden arrastrar desde la compu al panel
+    const pnF=t=>{ const U=ui.current, P=pRef.current; if(!U.panel||U.panel.tipo!=="foto"||!P.fotoOps||!P.editable) return null; return t.closest&&t.closest(".pan"); };
+    const esArch=e=>e.dataTransfer&&[...(e.dataTransfer.types||[])].indexOf("Files")>=0;
+    const dov=e=>{ const pn=pnF(e.target); if(!pn||!esArch(e)) return; e.preventDefault(); e.dataTransfer.dropEffect="copy"; pn.classList.add("drop"); };
+    const dlv=e=>{ const pn=pnF(e.target); if(pn&&!pn.contains(e.relatedTarget)) pn.classList.remove("drop"); };
+    const dro=e=>{ const pn=pnF(e.target); if(!pn||!esArch(e)) return; e.preventDefault(); pn.classList.remove("drop");
+      const P=pRef.current, cx=ui.current.panel.ctx; const d=el.querySelector("[data-fdesc]");
+      [...e.dataTransfer.files].filter(f=>/^image\//.test(f.type)).forEach(f=>P.fotoOps.alta({el:v2aid(cx.el),ref:cx.ref,file:f,desc:d&&d.value||"",por:(P.user&&P.user.nombre)||"",cuando:v2ahora()})); };
     el.addEventListener("click",h); el.addEventListener("change",c); document.addEventListener("keydown",k);
-    return ()=>{ el.removeEventListener("click",h); el.removeEventListener("change",c); document.removeEventListener("keydown",k); }; },[]);
+    el.addEventListener("dragover",dov); el.addEventListener("dragleave",dlv); el.addEventListener("drop",dro);
+    return ()=>{ el.removeEventListener("click",h); el.removeEventListener("change",c); document.removeEventListener("keydown",k);
+      el.removeEventListener("dragover",dov); el.removeEventListener("dragleave",dlv); el.removeEventListener("drop",dro); }; },[]);
   return <div ref={ref} className="fv2"></div>;
 }
 
@@ -4864,13 +4982,20 @@ function v2pendDocs(el,et,adjL){ const pend=[]; const E=v2estructura(el,et); if(
 function v2insignia(ks,pend){ if(v2pct(ks)!==100) return ""; return pend?`<span class="ecomp falta" data-tip="Está al 100% pero falta ${pend} documento(s) obligatorio(s)">Falta documento</span>`:`<span class="ecomp ok">✔ Completa</span>`; }
 /* 🧾 Informe de etapa desde el local: solo con la etapa del elemento completa (100% y sin documentos pendientes) */
 function v2btnInf(P,el,et,ks,adjL){
-  if(el.tid||el.ts){ // tabiques: alcanza con un T completo; al generar se eligen los T (por defecto los que todavía no tienen informe)
-    if(!P.onInforme||!P.editable) return "";
-    const st=rpEstadoLocal({...P.local,partes:P.draft.partes},et).find(x=>x.el.id==="TAB"); if(!st||!st.ok) return "";
-    if(el.tid){ const t=(st.tsEst||[]).find(x=>x.pid===el.tid); if(!t||!t.ok) return ""; }
-    return `<button class="v2inf" data-informe="${encodeURIComponent("TAB¦"+et)}" data-tip="Generar la inspección de tabiques de esta etapa (elegís qué T incluir)">🧾 Inspección</button>`; }
-  if(!P.onInforme||!P.editable||v2pct(ks)!==100||v2pendDocs(el,et,adjL).length) return "";
-  return `<button class="v2inf" data-informe="${encodeURIComponent(el.id+"¦"+et)}" data-tip="Generar la inspección de esta etapa para Procore">🧾 Inspección</button>`; }
+  // generadas de este elemento y etapa (en tabiques, por T: las que incluyen ese T)
+  const gens=v2insDe(P,el,et);
+  const ctx=encodeURIComponent(JSON.stringify({ref:et,el:el.id}));
+  const puede=v2insPuede(P,el,et,ks,adjL);
+  if(!gens.length&&!puede) return "";
+  return `<button class="v2inf${gens.length?" gen":""}" data-panel="insp" data-ctx="${ctx}" data-tip="${gens.length?"Ver la inspección generada"+(puede?" o generar una nueva":""):"Generar la inspección de esta etapa"}">🧾 ${gens.length?(gens.length>1?gens.length+" inspecciones":gens[0].num):"Inspección"}</button>`; }
+function v2insDe(P,el,et){ const L=rpReg.list||[]; const lid=P.local.local_id;
+  if(el.tid||el.ts) return L.filter(r=>r.local_id===lid&&r.etapa===et&&r.el==="TAB"&&(!el.tid||!r.tabs||r.tabs.indexOf(el.tid)>=0));
+  return L.filter(r=>r.local_id===lid&&r.etapa===et&&r.el===el.id); }
+function v2insPuede(P,el,et,ks,adjL){ if(!P.onInforme||!P.editable) return false;
+  if(el.tid||el.ts){ const st=rpEstadoLocal({...P.local,partes:P.draft.partes},et).find(x=>x.el.id==="TAB"); if(!st||!st.ok) return false;
+    if(el.tid){ const t=(st.tsEst||[]).find(x=>x.pid===el.tid); if(!t||!t.ok) return false; } return true; }
+  if(!ks){ ks=mapaKs(el,et)||[]; }
+  return v2pct(ks)===100&&!v2pendDocs(el,et,adjL).length; }
 function v2ajustarQC(root){ root.querySelectorAll(".qc").forEach(q=>{ q.classList.remove("nofit"); const p=q.parentElement, f=p.firstElementChild; if(f&&f!==q&&q.offsetTop>f.offsetTop+3) q.classList.add("nofit"); }); }
 function v2fotos(root){ root.querySelectorAll("img[data-foto]").forEach(im=>{ const path=im.getAttribute("data-foto"); if(im.src) return; apiFotoURL(path).then(u=>{ if(u) im.src=u; }); }); }
 
@@ -4901,9 +5026,19 @@ function v2panel(key,P,U,coms,adjL){
       <div class="pan-row"><label class="filebtn" data-tip="Adjuntar imagen al comentario">📷<input type="file" accept="image/*" data-cimg="1" hidden></label><span class="qc" data-cimgn="1"></span>
       <span style="flex:1"></span><button class="btn sm primary" data-publicar="1">Publicar</button></div>`;
   }
+  if(pn.tipo==="insp"){
+    const el=(U.els||[]).find(e=>e.id===cx.el)||{id:cx.el}; const et=cx.ref; const gens=v2insDe(P,el,et);
+    h+=`<div class="pan-t"><span>Inspecciones de esta etapa</span><button data-cerrarpanel data-tip="Cerrar">✕</button></div>`;
+    if(!gens.length) h+=`<div class="qc">Todavía no se generó ninguna inspección de esta etapa.</div>`;
+    gens.slice().reverse().forEach(r=>{ h+=`<div class="insp-it"><span class="insp-n"><b>${v2esc(r.num)}</b>${r.ts?" · Tabiques "+v2esc(r.ts.join(", ")):""}<br><span class="insp-q">${v2esc(r.fecha||"")} · ${v2esc(r.firmante||"")}${r.hojas?" · "+r.hojas+" hojas":""}</span></span>
+      <button class="cbtn" data-insver="${v2esc(r.id)}" data-tip="Vista previa (adentro está Descargar)">👁 Ver</button><button class="cbtn" data-insbaj="${v2esc(r.id)}" data-tip="Descargar el PDF">⬇ PDF</button></div>`; });
+    const okG=el.partes?v2insPuede(P,el,et,null,adjL):false;
+    if(P.onInforme&&P.editable) h+=`<div class="pan-row">${okG?`<button class="btn sm primary" data-informe="${encodeURIComponent((el.tid||el.ts?"TAB":el.id)+"¦"+et)}">＋ Generar ${gens.length?"otra / regenerar":"la inspección"}</button>`:`<span class="qc">Para generar una inspección la etapa tiene que estar completa y con los documentos obligatorios.</span>`}</div>`;
+  }
   if(pn.tipo==="foto"){
     h+=`<div class="pan-t"><span>Fotos de la inspección (General)</span><button data-cerrarpanel data-tip="Cerrar">✕</button></div>`;
     const L=adjL.filter(a=>a.tipo==="foto"&&a.ref===cx.ref&&a.el===v2aid(cx.el));
+    if(P.editable&&P.fotoOps) h+=`<div class="qc" style="margin:-2px 0 6px">También podés arrastrar las fotos desde la compu a este recuadro.</div>`;
     const edF=P.editable&&P.fotoOps;
     h+=L.length?`<div class="fotos">${L.map(f=>`<figure${f.pend?' class="fpend"':''}><img src="${f.url}" alt="">${edF?`<figcaption><input type="text" data-fedit="${v2esc(f.id)}" value="${v2esc(f.desc||"")}" placeholder="Descripción (opcional)"><span class="qc">${v2esc(f.por)} · ${f.cuando}${f.pend?' · <b>sin guardar</b>':''}</span>
         <span class="frow"><label class="cbtn" data-tip="Reemplazar por otra foto">⟳ Cambiar<input type="file" accept="image/*" data-fcamb="${v2esc(f.id)}" hidden></label><button class="cbtn" data-fdel="${v2esc(f.id)}" data-tip="Quitar esta foto">🗑 Quitar</button></span></figcaption>`
@@ -5375,6 +5510,8 @@ function v2click(e,P,U,redraw,root){
   const su=g("[data-sup]"); if(su){ const c=(P.comCtx.coms||[]).find(x=>String(x.id)===su.dataset.sup); if(!c) return;
     apiCerrarComentario(c.id,!c.cerrado).then(r=>{ if(r.ok) P.comCtx.actualizar(c.id,Object.assign({cerrado:!c.cerrado},r.row||{}, !ONLINE?{cerrado_por:(P.user&&P.user.nombre)||"demo"}:{})); redraw(); }); return; }
   const vi=g("[data-vista]"); if(vi){ U.vista=vi.dataset.vista==="porT"?"porT":"comb"; try{ localStorage.setItem("v2vistaTab2",U.vista); }catch(e){} U.panel=null; U.pasoSel=null; redraw(); return; }
+  { const iv=g("[data-insver]")||g("[data-insbaj]"); if(iv){ const id=iv.dataset.insver||iv.dataset.insbaj; const r=(rpReg.list||[]).find(x=>x.id===id); if(r){ rpPdfDe(r).then(b=>{ if(!b){ alert("No encuentro el PDF de esa inspección; generala de nuevo."); return; }
+      if(iv.dataset.insver) rpMostrar(b,r.archivo); else rpBajar(b,r.archivo); }); } return; } }
   const inf=g("[data-informe]"); if(inf){ const [elId,et]=decodeURIComponent(inf.dataset.informe).split("¦"); P.onInforme(elId,et); return; }
   const ec=g("[data-editcats]"); if(ec){ U.editCats=ec.dataset.editcats==="1"; redraw(); return; }
   const cg=g("[data-catsguardar]"); if(cg){ const ta=root.querySelector("[data-catstxt]"); const l=(ta&&ta.value||"").split("\n").map(s=>s.trim()).filter(Boolean);
@@ -5586,7 +5723,7 @@ function LocalDetail({local,data,user,onClose,onSaved,initialParte,foco,vecinos,
       const fAhora=await v2PedirFirma(user,1); if(fAhora===undefined) return;
       setMsg("Generando inspección…");
       try{ const r=await rpGenerarVarios({items:[{l:l0,el,tabs}],et,data,user,cfg:rpCfg(),coms:comsT,firmaAhora:fAhora});
-        setMsg("Inspección "+r[0].rec.num+" ("+r[0].rec.ts.join(", ")+") generada ✓ · queda en 🧾 Inspecciones › Generados"); }
+        setMsg("Inspección "+r[0].rec.num+" ("+r[0].rec.ts.join(", ")+") generada ✓ · la ves en el botón 🧾 de la etapa y en Inspecciones"); }
       catch(e){ setMsg("Error: "+(e.message||e)); } return; }
     if(dirty){ setMsg("Guardá los cambios antes de generar la inspección."); return; }
     const l={...local,partes:draft.partes}; const el=v2elementos(draft.partes).find(x=>x.id===elId); if(!el) return;
@@ -5594,7 +5731,7 @@ function LocalDetail({local,data,user,onClose,onSaved,initialParte,foco,vecinos,
     const fAhora=await v2PedirFirma(user,1); if(fAhora===undefined) return;   // canceló la firma
     setMsg("Generando inspección…");
     try{ const r=await rpGenerarVarios({items:[{l,el}],et,data,user,cfg:rpCfg(),coms:comsI,firmaAhora:fAhora});
-      setMsg("Inspección "+r[0].rec.num+" generada ✓ · queda en 🧾 Inspecciones › Generados"); }
+      setMsg("Inspección "+r[0].rec.num+" generada ✓ · la ves en el botón 🧾 de la etapa y en Inspecciones"); }
     catch(e){ setMsg("Error: "+(e.message||e)); } }
   function irArriba(){ if(modalRef.current) modalRef.current.scrollTop=0; }
   const [todoCerrado,setTodoCerrado]=useState(false);   // v2: el botón alterna Cerrar todo / Abrir todo
@@ -6789,7 +6926,8 @@ function App(){
     const ir=()=>{ setSel(null); setSelParte(null); setSelFoco(null); cambiarArea(m2,n2); };
     if(sel&&window.__lvSalir) window.__lvSalir(ir); else ir(); setSwipeMsg(txt); clearTimeout(swipeTRef.current); swipeTRef.current=setTimeout(()=>setSwipeMsg(""),1100); }
   function pinchMov(e){ const g=pinchRef.current; if(e.touches.length!==2||!g||!g.d0) return; zoomVer(g,distT(e.touches)/g.d0); }
-  const [comsOpen,setComsOpen]=useState(false);   // v2: 💬 Comentarios de toda la obra
+  const [comsOpen,setComsOpen]=useState(false);
+  const [docsOpen,setDocsOpen]=useState(false);   // v2 compu: 📂 Documentos en el panel del medio   // v2: 💬 Comentarios de toda la obra
   const [comsVisto,setComsVisto]=useState(null);   // fecha del último vistazo a Comentarios (para "nuevos")
   const [comsVistoPanel,setComsVistoPanel]=useState(null);
   const [avisoMenc,setAvisoMenc]=useState(false);
@@ -7321,20 +7459,27 @@ function App(){
   const comsTodos=(data&&data.comentarios)||[];
   const nComsNuevos=MATRIZ_V2&&comsVisto?comsTodos.filter(c=>c.autor_id!==user.id&&String(c.creado_en||"")>comsVisto).length:0;
   const nMencNuevas=MATRIZ_V2&&comsVisto?comsTodos.filter(c=>String(c.creado_en||"")>comsVisto&&v2paraMi(c,user,comsTodos)).length:0;
-  function abrirComs(inicial){ setComsVistoPanel(comsVisto); const ahora=new Date().toISOString(); setComsVisto(ahora); v2comsVistoGuardar(user,ahora); setAvisoMenc(false); setComsOpen(inicial||true); }
+  function abrirComs(inicial){ const go=()=>{ setComsVistoPanel(comsVisto); const ahora=new Date().toISOString(); setComsVisto(ahora); v2comsVistoGuardar(user,ahora); setAvisoMenc(false); setComsOpen(inicial||true);
+      if(MATRIZ_V2&&ancho3&&!calib){ setReporteOpen(false); setRepEtapaOpen(false); setDocsOpen(false); setSel(null); setSelParte(null); setSelFoco(null); } };
+    if(MATRIZ_V2&&ancho3&&!calib&&sel&&window.__lvSalir) window.__lvSalir(go); else go(); }
   // burbuja roja = cantidad de nuevos; si alguno es para mí (mención o respuesta), además una marca "@" (sin número)
   const badgeComs=nComsNuevos?<React.Fragment>{nMencNuevas>0 && <span className="cbadge-at" title="Hay comentarios para vos (mención o respuesta)">@</span>}
     <span className="cbadge-n" title={nComsNuevos+" comentario(s) nuevo(s)"}>{nComsNuevos>99?"99+":nComsNuevos}</span></React.Fragment>:null;
   const etBtns=<span className="etbtns"><span className="etl">Etapa</span>{V2_ETAPAS.map((e,i)=>{ const on=filtroG.etapas.length===1&&filtroG.etapas[0]===e;
           return <button key={e} className={on?"on":""} title={"Etapa "+(i+1)+" · "+e+(on?" (tocá de nuevo para sacar el filtro)":"")} onClick={()=>setFiltroG(f=>({...f,etapas:on?[]:[e]}))}>{i+1}</button>; })}</span>;
   // v2 compu: Mapa = cerrar el local abierto (pregunta si hay cambios sin guardar) y ver el mapa por local en el panel del medio
-  const verMapa=()=>{ const cerrar=()=>{ setSel(null); setSelParte(null); setSelFoco(null); }; if(sel&&window.__lvSalir) window.__lvSalir(cerrar); else cerrar(); };
+  // compu (v2): Estado, Resumen, Comentarios, Inspecciones y Documentos se ven en el panel del medio (cierran el local abierto)
+  const cOK=MATRIZ_V2 && ancho3 && !calib;
+  const centro=k=>{ const ir=()=>{ setSel(null); setSelParte(null); setSelFoco(null); setReporteOpen(k==="resumen"); setRepEtapaOpen(k==="insp"); setDocsOpen(k==="docs"); setComsOpen(false); };
+    if(sel&&window.__lvSalir) window.__lvSalir(ir); else ir(); };
+  const verMapa=()=>centro(null);
+  const cAct=k=>cOK&&!sel&&(k==="resumen"?reporteOpen:k==="coms"?!!comsOpen:k==="insp"?repEtapaOpen:k==="docs"?docsOpen:!(reporteOpen||comsOpen||repEtapaOpen||docsOpen));
   const infBtns=<React.Fragment>
-        {MATRIZ_V2 && ancho3 && !calib && <button className={!sel?"on":""} onClick={verMapa} title="Mapa por local (cierra el local abierto)"><Ico n="mapa" s={18}/><span className="ibt">Mapa</span></button>}
-        <button onClick={()=>setReporteOpen(true)} title="Informe de avance"><Ico n="avance" s={18}/><span className="ibt">Avance</span></button>
-        <button className="conbadge" onClick={()=>abrirComs()} title="Todos los comentarios de la obra"><Ico n="comentarios" s={18}/><span className="ibt">Comentarios</span>{badgeComs}</button>
-        {(user.rol==="admin"||user.rol==="editor") && <button onClick={()=>setRepEtapaOpen(true)} title="Inspecciones (Procore)"><Ico n="inspecciones" s={18}/><span className="ibt">Inspecciones</span></button>}
-        <button onClick={()=>v2Biblioteca({user})} title="Documentos"><Ico n="documentos" s={18}/><span className="ibt">Documentos</span></button></React.Fragment>;
+        {cOK && <button className={cAct(null)?"on":""} onClick={verMapa} title="Estado por local (cierra el local abierto)"><Ico n="mapa" s={18}/><span className="ibt">Estado</span></button>}
+        <button className={cAct("resumen")?"on":""} onClick={()=>cOK?centro("resumen"):setReporteOpen(true)} title="Resumen de avance"><Ico n="avance" s={18}/><span className="ibt">Resumen</span></button>
+        <button className={"conbadge"+(cAct("coms")?" on":"")} onClick={()=>abrirComs()} title="Todos los comentarios de la obra"><Ico n="comentarios" s={18}/><span className="ibt">Comentarios</span>{badgeComs}</button>
+        {(user.rol==="admin"||user.rol==="editor") && <button className={cAct("insp")?"on":""} onClick={()=>cOK?centro("insp"):setRepEtapaOpen(true)} title="Inspecciones"><Ico n="inspecciones" s={18}/><span className="ibt">Inspecciones</span></button>}
+        <button className={cAct("docs")?"on":""} onClick={()=>cOK?centro("docs"):v2Biblioteca({user})} title="Documentos"><Ico n="documentos" s={18}/><span className="ibt">Documentos</span></button></React.Fragment>;
   const renderLocal=emb=>{ if(!sel) return null; const loc=data.locales.find(l=>l.local_id===sel.local_id); if(!loc) return null;
       // rev20: vecinos = locales del mismo módulo y planta, ordenados por número
       const lista=data.locales.filter(l=>modG(l.modulo)===modG(loc.modulo)&&l.nivel===loc.nivel)
@@ -7652,7 +7797,12 @@ function App(){
           </div>
           </div>
           {s3 && <div className="s3-div" title="Arrastrá para cambiar el ancho (doble clic: volver al original)" onPointerDown={e=>s3Arrastrar("plan",e)} onDoubleClick={()=>s3Reset("plan")}><span/></div>}
-          {s3 && (sel?renderLocal(true):<MapaObra data={data} modulo={modulo} nivel={nivel} opc={opcFiltro} onIr={l=>{ if(l.modulo!==modulo||l.nivel!==nivel) cambiarArea(l.modulo,l.nivel); irLocal(l); }}/>)}
+          {s3 && (sel?renderLocal(true)
+            : cOK&&reporteOpen ? <InformeAvancePanel embed data={data} user={user} modulo={modulo} nivel={nivel} filtro={filtroG} opc={opcFiltro} onClose={()=>setReporteOpen(false)}/>
+            : cOK&&comsOpen ? <ComentariosObraPanel embed data={data} user={user} visto={comsVistoPanel} inicial={comsOpen===true?null:comsOpen} onClose={()=>setComsOpen(false)} onIr={(l,pid)=>{ if(l.modulo!==modulo||l.nivel!==nivel) cambiarArea(l.modulo,l.nivel); irLocal(l,pid); }}/>
+            : cOK&&repEtapaOpen ? <ReporteEtapaPanel embed data={data} user={user} modulo={modulo} nivel={nivel} onClose={()=>setRepEtapaOpen(false)} onPerfil={()=>setPerfilOpen(true)}/>
+            : cOK&&docsOpen ? <DocsCentro user={user} onClose={()=>setDocsOpen(false)}/>
+            : <MapaObra data={data} modulo={modulo} nivel={nivel} opc={opcFiltro} onIr={l=>{ if(l.modulo!==modulo||l.nivel!==nivel) cambiarArea(l.modulo,l.nivel); irLocal(l); }}/>)}
           {s3 && <div className="s3-div" title="Arrastrá para cambiar el ancho (doble clic: volver al original)" onPointerDown={e=>s3Arrastrar("lista",e)} onDoubleClick={()=>s3Reset("lista")}><span/></div>}
           {calib && AV && <div className="calpanel">{(()=>{ const l=(data.locales||[]).find(x=>x.local_id===calibSel);
               const tabs=l?((borrador&&borrador.local_id===l.local_id)?borrador.partes:l.partes).filter(p=>p.tipo==="TABIQUE").sort((a,b)=>(+a.indice||0)-(+b.indice||0)):[];
@@ -7739,7 +7889,7 @@ function App(){
     {pwOpen && <CambiarPwd onClose={()=>setPwOpen(false)}/>}
     {perfilOpen && <PerfilPanel user={user} onClose={()=>setPerfilOpen(false)}/>}
     {hojaOpen && <FiltroHoja opc={opcFiltro} filtro={filtroG} setFiltro={setFiltroG} conEtapa={hojaOpen==="ficha"} onClose={()=>setHojaOpen(false)}/>}
-    {repEtapaOpen && <ReporteEtapaPanel data={data} user={user} modulo={modulo} nivel={nivel} onClose={()=>setRepEtapaOpen(false)} onPerfil={()=>setPerfilOpen(true)}/>}
+    {repEtapaOpen && !cOK && <ReporteEtapaPanel data={data} user={user} modulo={modulo} nivel={nivel} onClose={()=>setRepEtapaOpen(false)} onPerfil={()=>setPerfilOpen(true)}/>}
     {MATRIZ_V2 && <nav className="bnav">
       {mode==="botones"
         ? <button onClick={()=>{ setCalib(false); setMode("plano"); }} title="Ver el plano"><b><Ico n="plano" s={22}/></b>Ver plano</button>
@@ -7759,13 +7909,13 @@ function App(){
       </div></div></div>}
     {avisoMenc && nMencNuevas>0 && !comsOpen && <div className="menc-aviso"><span>🔔 <b>{nMencNuevas}</b> comentario{nMencNuevas>1?"s":""} para vos</span>
       <button className="btn sm primary" onClick={()=>{ setAvisoMenc(false); abrirComs("menciones"); }}>Ver</button><button className="btn sm" onClick={()=>setAvisoMenc(false)}>✕</button></div>}
-    {comsOpen && <ComentariosObraPanel data={data} user={user} visto={comsVistoPanel} inicial={comsOpen===true?null:comsOpen} onClose={()=>setComsOpen(false)} onIr={(l,pid)=>{ if(l.modulo!==modulo||l.nivel!==nivel) cambiarArea(l.modulo,l.nivel); irLocal(l,pid); }}/>}
+    {comsOpen && !cOK && <ComentariosObraPanel data={data} user={user} visto={comsVistoPanel} inicial={comsOpen===true?null:comsOpen} onClose={()=>setComsOpen(false)} onIr={(l,pid)=>{ if(l.modulo!==modulo||l.nivel!==nivel) cambiarArea(l.modulo,l.nivel); irLocal(l,pid); }}/>}
     {usersOpen && <UsuariosPanel user={user} onClose={()=>setUsersOpen(false)}/>}
     {matrizOpen && <MatrizPanel data={data} onClose={()=>setMatrizOpen(false)} onApplied={onMatriz}/>}
     {migrarOpen && <MigrarV2Panel data={data} onClose={()=>setMigrarOpen(false)}/>}
     {impOpen && <ImportarPanel data={data} user={user} onClose={()=>setImpOpen(false)} onGuardado={(lid,nuevas)=>setData(d=>({...d,locales:d.locales.map(l=>l.local_id!==lid?l:{...l,partes:l.partes.map(p=>nuevas[p.parte_id]?{...p,fases:nuevas[p.parte_id]}:p)})}))}/>}
     {qrOpen && <QRPanel data={data} modulo={modulo} nivel={nivel} onClose={()=>setQrOpen(false)}/>}
-    {reporteOpen && (MATRIZ_V2 ? <InformeAvancePanel data={data} user={user} modulo={modulo} nivel={nivel} filtro={filtroG} opc={opcFiltro} onClose={()=>setReporteOpen(false)} onIr={(l,pid)=>{ if(l.modulo!==modulo||l.nivel!==nivel) cambiarArea(l.modulo,l.nivel); irLocal(l,pid); }}/>
+    {reporteOpen && !cOK && (MATRIZ_V2 ? <InformeAvancePanel data={data} user={user} modulo={modulo} nivel={nivel} filtro={filtroG} opc={opcFiltro} onClose={()=>setReporteOpen(false)} onIr={(l,pid)=>{ if(l.modulo!==modulo||l.nivel!==nivel) cambiarArea(l.modulo,l.nivel); irLocal(l,pid); }}/>
       : <ReportePanel data={data} modulo={modulo} nivel={nivel} onClose={()=>setReporteOpen(false)}/>)}
     {filtrosOpen && <FiltrosPanel data={data} user={user} modulo={modulo} nivel={nivel} onClose={()=>setFiltrosOpen(false)}
        onGuardado={(lid,nuevas)=>setData(d=>({...d,locales:d.locales.map(l=>l.local_id!==lid?l:
