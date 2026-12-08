@@ -1152,6 +1152,8 @@ body.wfija .planolayout:not(.s3)>.planoside{position:sticky;top:calc(var(--hdrh,
 .fv2 .insp-it{display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid #eef2f7}
 .fv2 .insp-n{flex:1;min-width:0;font-size:13px}
 .fv2 .insp-q{font-size:11.5px;color:#64748b}
+.fv2 .insp-it.sup{opacity:.7}
+.insp-sup{display:inline-block;font-size:10.5px;font-weight:800;color:#92400e;background:#fef3c7;border:1px solid #fcd34d;border-radius:6px;padding:0 6px;margin-left:4px}
 .v2inf.gen{background:#dcfce7;border-color:#16a34a;color:#166534}
 .fv2 .pan.drop{outline:3px dashed #2563eb;outline-offset:-3px;background:#eff6ff}
 .fv2 .fotos figure .frow{display:flex;gap:4px;margin-top:2px}
@@ -1321,7 +1323,11 @@ body.wfija .planolayout:not(.s3)>.planoside{position:sticky;top:calc(var(--hdrh,
 .pv .pvtab td.A{color:#15803d;font-weight:700}
 .pv .pvfir{display:flex;flex-direction:column;align-items:flex-end;gap:1mm;margin-top:5mm}
 .pv .pvfir div{display:flex;flex-direction:column;width:70mm;font-size:2.8mm;color:#374151}
-.pv .pvfir .ln{border-bottom:.3mm solid #111827;height:10mm}
+.pv .pvfir .ln{border-bottom:.3mm solid #111827;height:13mm;display:flex;align-items:flex-end;padding-left:2mm}
+.pv .pvfir .ln img{max-height:13mm;max-width:60mm;object-fit:contain}
+.pv .pvfir .fl{display:flex;justify-content:space-between;align-items:center}
+.pv .pvfir .pvfb{display:flex;gap:1.5mm}
+.pv .pvfir .pvfb button{font-size:2.6mm;padding:.4mm 2mm;border:.2mm solid #94a3b8;border-radius:1.5mm;background:#f8fafc;color:#1e3a5f;cursor:pointer}
 .pv .pvfir .nm{border-bottom:.3mm solid #111827;min-height:5mm;margin-top:1mm;font-size:3.2mm;color:#111827}
 .pv .pe[contenteditable]{background:#fff3c4;border-radius:1mm;outline:none;padding:0 .6mm;min-width:12mm;display:inline-block}
 .pv .pe[contenteditable]:focus{background:#fde68a;box-shadow:0 0 0 .4mm #f59e0b}
@@ -2406,10 +2412,10 @@ function v2RevisarComsInsp({coms,ids,et,elNom,puedeCerrar}){ return new Promise(
       if(window.__comCtx) window.__comCtx.actualizar(c.id,patch); }
     fin(lista); };
 }); }
-function v2PedirFirma(user,n){ return new Promise(res=>{
+function v2PedirFirma(user,n,op){ op=op||{}; return new Promise(res=>{
   const guardada=v2perfilDe(user).firma; const raiz=document.querySelector(".app")||document.body;
-  const ov=document.createElement("div"); ov.className="overlay"; ov.style.zIndex=90;
-  ov.innerHTML=`<div class="modal" style="max-width:560px;width:94%"><div class="mhead"><div><h2>✍ Firmá ${n>1?"los "+n+" informes":"el informe"}</h2><div style="font-size:12px;opacity:.85">${v2esc((user&&(user.nombre||user.email))||"")} · Inspeccionó</div></div><button class="x" data-f="cancelar">×</button></div>
+  const ov=document.createElement("div"); ov.className="overlay"; ov.style.zIndex=op.z||90;
+  ov.innerHTML=`<div class="modal" style="max-width:560px;width:94%"><div class="mhead"><div><h2>✍ Firmá ${op.titulo||(n>1?"los "+n+" informes":"el informe")}</h2><div style="font-size:12px;opacity:.85">${v2esc((user&&(user.nombre||user.email))||"")} · Inspeccionó</div></div><button class="x" data-f="cancelar">×</button></div>
     <div class="mbody" style="display:flex;flex-direction:column;gap:10px">
       <canvas class="firma-cv" width="1000" height="360"></canvas>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
@@ -2417,7 +2423,7 @@ function v2PedirFirma(user,n){ return new Promise(res=>{
         ${guardada?`<button class="btn sm" data-f="guardada">Usar mi firma guardada</button>`:""}
         <label style="font-size:13px;display:flex;gap:6px;align-items:center"><input type="checkbox" data-f="recordar"> Guardarla como mi firma</label></div>
       <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
-        <button class="btn" data-f="sin">Generar sin firma</button><button class="btn primary" data-f="ok">Firmar y generar</button></div>
+        <button class="btn" data-f="sin">${op.sin||"Generar sin firma"}</button><button class="btn primary" data-f="ok">${op.ok||"Firmar y generar"}</button></div>
     </div></div>`;
   raiz.appendChild(ov);
   const cv=ov.querySelector("canvas"), cx=cv.getContext("2d"); let hay=false, dib=false, ult=null;
@@ -2846,7 +2852,7 @@ function rpCfg(){ let c=null; try{ c=JSON.parse(store.get("rp_cfg")||"null"); }c
   if(!r.jefeFirma) r.jefeFirma=window.__jefeFirma||null; return r; }
 /* genera los informes elegidos, los anota en el registro y los descarga (uno por archivo o todos juntos) */
 async function rpGenerarVarios({items,et,data,user,cfg,coms,juntar,nombreJunto,firmaAhora}){
-  const lst=await rpCargarReg(); const etN=V2_ETAPAS.indexOf(et)+1; let base=lst.filter(r=>r.etapa===et).length; const perfil=v2perfilDe(user); const res=[];
+  const lst=await rpCargarReg(V2REAL());   /* app real: la lista recién leída, así se reconoce la que generó otro (no se duplica el número) */ const etN=V2_ETAPAS.indexOf(et)+1; let base=Math.max(0,...lst.filter(r=>r.etapa===et).map(r=>+(String(r.num||"").match(/(\d+)$/)||[0,0])[1]||0));   /* el número sigue al más alto (si se borró alguno, no se repite) */ const perfil=v2perfilDe(user); const res=[];
   for(const f0 of items){ let f=f0; const ok=rpEstadoLocal(f.l,et).find(x=>x.el.id===f.el.id); if(!ok||!ok.ok) throw new Error("El local "+f.l.numero+" no tiene la etapa completa en "+RP_ELNOM[f.el.tipo]+".");
     let tabs=null;
     if(f.el.id==="TAB"){ // solo los tabiques elegidos (y solo si están completos)
@@ -2879,12 +2885,25 @@ function rpTabsInformados(reg,local_id,et,soloCargados){ const m={}; reg.filter(
   (r.tabs||["*"]).forEach(pid=>{ (m[pid]=m[pid]||[]).push(r); }); }); return m; }
 /* registro de reportes generados (en el clon, en este navegador; en la app real: tabla av_reportes) */
 const rpReg={list:null};
-async function rpCargarReg(){ if(rpReg.list) return rpReg.list;
+async function rpCargarReg(fresco){ if(rpReg.list&&!fresco) return rpReg.list; if(rpReg.prom&&!fresco) return rpReg.prom;
+  return rpReg.prom=rpCargarReg0().finally(()=>{ rpReg.prom=null; }); }
+async function rpCargarReg0(){
   if(V2REAL()){ const {data,error}=await getSB().from('av_reportes').select('*'); if(error){ console.warn("av_reportes",error); return []; }
     rpReg.list=(data||[]).map(x=>Object.assign({},x.datos||{},{id:x.id,num:x.num,local_id:x.local_id,el:x.el,etapa:x.etapa,archivo_id:x.archivo_id,
       cargado:!!x.cargado_procore,cargado_por:x.cargado_por||null,cargado_en:x.cargado_en?v2fmtTs(x.cargado_en):null})); return rpReg.list; }
   rpReg.list=(CLON&&await clonDB.get("reportes"))||[]; return rpReg.list; }
 function rpGuardarReg(){ if(CLON) clonDB.set("reportes",rpReg.list); }
+/* inspecciones del mismo local, elemento, etapa y tabiques: vale la última; las anteriores quedan superadas */
+const rpClave=r=>[r.local_id,r.el,r.etapa,((r.tabs||[]).slice().sort().join(","))].join("|");
+function rpSuperadas(lst){ const ult={}; (lst||[]).forEach(r=>{ const k=rpClave(r), t=rpOrdenT(r); if(!ult[k]||t>=rpOrdenT(ult[k])) ult[k]=r; }); return new Set((lst||[]).filter(r=>ult[rpClave(r)]!==r).map(r=>r.id)); }
+function rpOrdenT(r){ const m=String(r.fecha||"").match(/(\d+)\/(\d+)\/(\d+)\s+(\d+):(\d+)/); return m?+(m[3]+m[2].padStart(2,"0")+m[1].padStart(2,"0")+m[4].padStart(2,"0")+m[5].padStart(2,"0")):0; }
+/* borrar una inspección (registro y PDF; el PDF solo si ninguna otra lo usa) */
+async function rpBorrar(r){ const lst=rpReg.list||[];
+  if(V2REAL()){ const sb=getSB(); const {error}=await sb.from('av_reportes').delete().eq('id',r.id); if(error) throw error;
+    if(r.archivo_id&&!lst.some(x=>x.id!==r.id&&x.archivo_id===r.archivo_id)){ await v2adjCargar(); const old=v2arch.list.find(a=>a.id===r.archivo_id);
+      await sb.from('av_archivos').delete().eq('id',r.archivo_id); if(old&&old.path) await sb.storage.from(V2_BUCKET).remove([old.path]); v2arch.list=v2arch.list.filter(a=>a.id!==r.archivo_id); } }
+  if(CLON) await clonDB.set("rpdf:"+r.id,null);
+  const i=lst.indexOf(r); if(i>=0) lst.splice(i,1); rpGuardarReg(); }
 /* app real: el PDF va a la carpeta de documentos ("Informes de etapa/…") y el registro a av_reportes (mismo id) */
 const RP_CARPETA=et=>"Informes de etapa/E"+(V2_ETAPAS.indexOf(et)+1)+"-"+et;
 async function rpGuardarReal(rec,bytes,prev,user){ const sb=getSB(); const nom=(user&&(user.nombre||user.email))||"";
@@ -3210,12 +3229,13 @@ function ReporteEtapaPanel({data,user,modulo,nivel,onClose,onPerfil,embed}){
         </div>}
         {tab==="generados" && <div className="rp-sec">
           {!regF.length && <div className="cvacio">{reg.length?"No hay inspecciones generadas en ese sector y planta.":"Todavía no se generó ninguna inspección."}</div>}
-          {[...regF].reverse().map(r=><div key={r.id} className="rp-it">
-            <span className="rp-n"><b>{r.num}</b> · Local {r.local} · {RP_ELNOM[r.elTipo]}{r.ts?" "+r.ts.join(", "):""} · {r.etapa}<br/><small>{r.archivo} · {r.hojas} hojas · {r.firmante} · {r.fecha}</small></span>
+          {(()=>{ const sup=rpSuperadas(reg); return [...regF].sort((a,b)=>rpOrdenT(b)-rpOrdenT(a)).map(r=><div key={r.id} className="rp-it" style={sup.has(r.id)?{opacity:.75}:null}>
+            <span className="rp-n"><b>{r.num}</b>{sup.has(r.id)?<span className="insp-sup">Superada</span>:null} · Local {r.local} · {RP_ELNOM[r.elTipo]}{r.ts?" "+r.ts.join(", "):""} · {r.etapa}<br/><small>{r.archivo} · {r.hojas} hojas · {r.firmante} · {r.fecha}</small></span>
             <button className="btn sm" onClick={()=>ver(r)}>👁 Ver</button>
             {puede && <button className="btn sm" disabled={busy} onClick={()=>regenerar(r)} title="Rehacer el informe con los datos de hoy (mismo número)">↻ Regenerar</button>}
             <button className="btn sm" onClick={()=>bajar(r)}>⬇ PDF</button>
-          </div>)}
+            {puede && <button className="btn sm" disabled={busy} title="Borrar esta inspección (registro y PDF)" onClick={async()=>{ if(!confirm("¿Borrar la inspección "+r.num+" del "+(r.fecha||"")+"? Se borra el registro y su PDF.")) return; try{ await rpBorrar(r); setReg([...rpReg.list]); setMsg(r.num+" borrada"); }catch(e){ setMsg("Error: "+(e.message||e)); } }}>🗑</button>}
+          </div>); })()}
         </div>}
       </div></div></div>;
 }
@@ -4630,6 +4650,8 @@ function cdProtElem(filas){ const S=cdProtSel();
 const cdProtEst=filas=>{ const S=cdProtSel(); if(S.ed.est) return S.ed.est; return cdJunta(filas.map(f=>f.r)); };
 const cdLoc=()=>{ const l=CDV.local; return l.numero+(l.nombre?' · '+l.nombre:''); };
 const cdFirma=()=>{ const S=cdProtSel(); return S.ed.firma!=null?S.ed.firma:((CDV.user&&CDV.user.nombre)||''); };
+/* firma del protocolo: la dibujada en esta sesión o la guardada en Mi perfil (salvo que se haya quitado) */
+const cdFirmaImg=()=>{ const S=cdProtSel(); if(S.ed.sinFirma) return null; return CDV.firmaImg||v2perfilDe(CDV.user).firma||null; };
 function cdPe(k,v,ph){ return `<span class="pe" contenteditable="true" spellcheck="false" data-p="${k}" data-ph="${cdEsc(ph||'')}">${cdEsc(v||'')}</span>`; }
 function cdProtocolo(){ let P=document.getElementById('cdpv'); if(!P){ P=document.createElement('div'); P.id='cdpv'; document.body.appendChild(P); }
   const S=cdProtSel(); CDV.pz=CDV.pz||0;
@@ -4644,6 +4666,10 @@ function cdProtocolo(){ let P=document.getElementById('cdpv'); if(!P){ P=documen
       if(g('[data-pvx]')){ P.remove(); return; }
       const z=g('[data-pz]'); if(z){ const k=z.dataset.pz; CDV.pz=k==='f'?0:(CDV.pz||CDV.pzFit||1)*(k==='p'?1.25:0.8); cdPvZoom(); return; }
       const ck=g('.ck[data-ap]'); if(ck){ const v=ck.dataset.ap; S2().ed.est=S2().ed.est===v?undefined:v; cdPsGuardar(); cdPvArmar(); return; }
+      const fb=g('[data-cdfir]'); if(fb){ const k=fb.dataset.cdfir, S=S2();
+        if(k==='quitar'){ S.ed.sinFirma=true; CDV.firmaImg=null; cdPsGuardar(); cdPvArmar(); return; }
+        if(k==='perfil'){ S.ed.sinFirma=undefined; CDV.firmaImg=null; cdPsGuardar(); cdPvArmar(); return; }
+        v2PedirFirma(CDV.user,1,{titulo:'el protocolo',ok:'Firmar',sin:'Sin firma',z:1030}).then(u=>{ if(u===undefined) return; if(u){ CDV.firmaImg=u; S.ed.sinFirma=undefined; } else { S.ed.sinFirma=true; CDV.firmaImg=null; } cdPsGuardar(); cdPvArmar(); }); return; }
       if(g('[data-pgen]')){ cdGenerar(); return; } });
     P.addEventListener('change',ev=>{ const t=ev.target, S=S2();
       if(t.dataset.pel!=null){ S.sel[t.dataset.pel]=t.checked; cdPsGuardar(); cdPvArmar(); return; }
@@ -4683,7 +4709,7 @@ function cdPvArmar(){ const L=document.getElementById('cdlam'); if(!L) return; c
     tb.appendChild(tr); if(lleno()){ tb.removeChild(tr); const hj=hoja(false); cuerpo=hj.querySelector('.pvcu'); tabla(); tr.className='g'; tb.appendChild(tr); } });
   const cms=cdProtComs(filas); if(cms.length){ const cd=document.createElement('div'); cd.className='pvcoms'; cd.innerHTML='<b>Comentarios</b>'+cms.map(c=>'<div><span>'+cdEsc(c.pos)+' ('+cdEsc(c.par)+')</span> '+cdEsc(c.txt)+'</div>').join(''); cuerpo.appendChild(cd);
     if(lleno()){ cuerpo.removeChild(cd); const hj=hoja(false); cuerpo=hj.querySelector('.pvcu'); cuerpo.appendChild(cd); } }
-  const fi=document.createElement('div'); fi.className='pvfir'; fi.innerHTML='<div><span class="ln"></span><span>Firma</span></div><div><span class="nm">'+cdPe('firma',cdFirma(),'Nombre y apellido')+'</span><span>Aclaración</span></div>';
+  const fi=document.createElement('div'); fi.className='pvfir'; const fimg=cdFirmaImg(); fi.innerHTML='<div><span class="ln">'+(fimg?'<img src="'+fimg+'" alt="firma">':'')+'</span><span class="fl">Firma<span class="pvfb"><button data-cdfir="firmar">✍ '+(fimg?'Cambiar firma':'Firmar')+'</button>'+(fimg?'<button data-cdfir="quitar">Quitar</button>':(cdProtSel().ed.sinFirma&&v2perfilDe(CDV.user).firma?'<button data-cdfir="perfil">Usar mi firma</button>':''))+'</span></span></div><div><span class="nm">'+cdPe('firma',cdFirma(),'Nombre y apellido')+'</span><span>Aclaración</span></div>';
   cuerpo.appendChild(fi); if(lleno()){ cuerpo.removeChild(fi); const hj=hoja(false); cuerpo=hj.querySelector('.pvcu'); cuerpo.appendChild(fi); }
   const hs=L.querySelectorAll('.hoja.pv'); hs.forEach((h,i)=>{ h.querySelector('.pvpie').textContent='Control dimensional · '+loc+' · Hoja '+(i+1)+' de '+hs.length; });
   L.style.position=''; L.style.left=''; cdPvZoom(); }
@@ -4756,7 +4782,10 @@ async function cdPdf(){ const Lb=await cargarPdfLib(); if(!Lb) throw new Error('
     cms.forEach(c=>{ const ls=wrap(c.txt,7.5,fR,W-mm(30)); if(y-ls.length*mm(3.6)-mm(2)<piso){ ({pg,y}=hoja(false)); } y-=mm(4); tx(pg,c.pos+' ('+c.par+')',MX,y,{b:true,size:7.5}); ls.forEach((l,j)=>{ if(j) y-=mm(3.6); tx(pg,l,MX+mm(30),y,{size:7.5}); }); }); }
   // firma (una sola, de quien hizo el control)
   if(y-mm(24)<piso){ ({pg,y}=hoja(false)); }
-  const fx=A4[0]-MX-mm(70); y-=mm(14); pg.drawLine({start:{x:fx,y},end:{x:A4[0]-MX,y},thickness:0.85,color:NE}); tx(pg,'Firma',fx,y-mm(3.5),{size:8,c:OSC});
+  const fx=A4[0]-MX-mm(70); y-=mm(14);
+  const fimg=cdFirmaImg(); if(fimg){ try{ const by=new Uint8Array(await (await fetch(fimg)).arrayBuffer()); const im=/^data:image\/png/.test(fimg)?await pdf.embedPng(by):await pdf.embedJpg(by);
+      const hM=mm(13), wM=mm(60), k=Math.min(hM/im.height,wM/im.width); pg.drawImage(im,{x:fx+mm(2),y:y+1,width:im.width*k,height:im.height*k}); }catch(e){ console.warn('firma',e); } }
+  pg.drawLine({start:{x:fx,y},end:{x:A4[0]-MX,y},thickness:0.85,color:NE}); tx(pg,'Firma',fx,y-mm(3.5),{size:8,c:OSC});
   y-=mm(10); tx(pg,cdFirma(),fx,y+1.5,{size:9}); pg.drawLine({start:{x:fx,y:y-1},end:{x:A4[0]-MX,y:y-1},thickness:0.85,color:NE}); tx(pg,'Aclaración',fx,y-mm(4.5),{size:8,c:OSC});
   pages.forEach((p,i)=>{ p.drawLine({start:{x:MX,y:MY+mm(4)},end:{x:A4[0]-MX,y:MY+mm(4)},thickness:0.5,color:rgb(0.8,0.84,0.88)}); tx(p,'Control dimensional · '+loc+' · Hoja '+(i+1)+' de '+pages.length,A4[0]-MX,MY+mm(1),{size:6.8,c:GR,al:'r'}); });
   pdf.setTitle('Control dimensional '+l.numero); pdf.setAuthor(cdFirma()||'');
@@ -4769,8 +4798,12 @@ async function cdGenerar(){ const S=cdProtSel(); if(!S.adj&&!S.bajar){ cdAviso('
     if(S.adj){ const cx=CDV.ctx||{}, iref=(cx.items||[])[0]; if(!iref||!CDV.adjOps) throw new Error('No encuentro el ítem de la verificación geométrica.');
       const file=new File([bytes],nombre,{type:'application/pdf'}), por=(CDV.user&&CDV.user.nombre)||'';
       const dest=S.tipo==='TABIQUE'?['TAB']:S.els.filter(e=>S.sel[e.id]).map(e=>e.pid);
-      for(const el of dest) await CDV.adjOps.agregarDoc({el,ref:cx.ref,rubro:cx.rubro||'Drywall',cat:'Verificación geométrica',item:iref+'¦'+el,file,carpeta:V2_RAIZ+'/Control Dimensional',tipo:S.tipo,por});
-      cdAviso('Protocolo adjuntado a la verificación geométrica'+(dest.length>1?' ('+dest.length+')':'')); }
+      let reemp=0;
+      for(const el of dest){ // si ya había un protocolo en ese ítem, el nuevo lo reemplaza (por ejemplo, para agregarle la firma)
+        const viejos=(v2adj.list||[]).filter(x=>x.local_id===l.local_id&&x.tipo==='doc'&&x.item===iref+'¦'+el&&/^Control dimensional/i.test(x.name||''));
+        await CDV.adjOps.agregarDoc({el,ref:cx.ref,rubro:cx.rubro||'Drywall',cat:'Verificación geométrica',item:iref+'¦'+el,file,carpeta:V2_RAIZ+'/Control Dimensional',tipo:S.tipo,por});
+        viejos.forEach(x=>{ CDV.adjOps.quitar(x.id); reemp++; }); }
+      cdAviso('Protocolo adjuntado a la verificación geométrica'+(dest.length>1?' ('+dest.length+')':'')+(reemp?' · reemplaza al anterior':'')); }
     if(S.bajar) rpBajar(bytes,nombre);
     if(CDV.onAdj) CDV.onAdj(); }
   catch(err){ alert('No se pudo generar el protocolo: '+(err&&err.message||err)); }
@@ -4985,7 +5018,7 @@ function v2insignia(ks,pend){ if(v2pct(ks)!==100) return ""; return pend?`<span 
 /* 🧾 Informe de etapa desde el local: solo con la etapa del elemento completa (100% y sin documentos pendientes) */
 function v2btnInf(P,el,et,ks,adjL){
   // generadas de este elemento y etapa (en tabiques, por T: las que incluyen ese T)
-  const gens=v2insDe(P,el,et);
+  const sup=rpSuperadas(rpReg.list); const gens=v2insDe(P,el,et).filter(r=>!sup.has(r.id));
   const ctx=encodeURIComponent(JSON.stringify({ref:et,el:el.id}));
   const puede=v2insPuede(P,el,et,ks,adjL);
   if(!gens.length&&!puede) return "";
@@ -5032,8 +5065,9 @@ function v2panel(key,P,U,coms,adjL){
     const el=(U.els||[]).find(e=>e.id===cx.el)||{id:cx.el}; const et=cx.ref; const gens=v2insDe(P,el,et);
     h+=`<div class="pan-t"><span>Inspecciones de esta etapa</span><button data-cerrarpanel data-tip="Cerrar">✕</button></div>`;
     if(!gens.length) h+=`<div class="qc">Todavía no se generó ninguna inspección de esta etapa.</div>`;
-    gens.slice().reverse().forEach(r=>{ h+=`<div class="insp-it"><span class="insp-n"><b>${v2esc(r.num)}</b>${r.ts?" · Tabiques "+v2esc(r.ts.join(", ")):""}<br><span class="insp-q">${v2esc(r.fecha||"")} · ${v2esc(r.firmante||"")}${r.hojas?" · "+r.hojas+" hojas":""}</span></span>
-      <button class="cbtn" data-insver="${v2esc(r.id)}" data-tip="Vista previa (adentro está Descargar)">👁 Ver</button><button class="cbtn" data-insbaj="${v2esc(r.id)}" data-tip="Descargar el PDF">⬇ PDF</button></div>`; });
+    const sup=rpSuperadas(rpReg.list); const puedeB=P.user&&(P.user.rol==="admin"||P.user.rol==="editor");
+    gens.slice().sort((a,b)=>rpOrdenT(b)-rpOrdenT(a)).forEach(r=>{ const esSup=sup.has(r.id); h+=`<div class="insp-it${esSup?" sup":""}"><span class="insp-n"><b>${v2esc(r.num)}</b>${esSup?' <span class="insp-sup">Superada</span>':""}${r.ts?" · Tabiques "+v2esc(r.ts.join(", ")):""}<br><span class="insp-q">${v2esc(r.fecha||"")} · ${v2esc(r.firmante||"")}${r.hojas?" · "+r.hojas+" hojas":""}</span></span>
+      <button class="cbtn" data-insver="${v2esc(r.id)}" data-tip="Vista previa (adentro está Descargar)">👁 Ver</button><button class="cbtn" data-insbaj="${v2esc(r.id)}" data-tip="Descargar el PDF">⬇ PDF</button>${puedeB?`<button class="cbtn" data-insdel="${v2esc(r.id)}" data-tip="Borrar esta inspección (registro y PDF)">🗑</button>`:""}</div>`; });
     const okG=el.partes?v2insPuede(P,el,et,null,adjL):false;
     if(P.onInforme&&P.editable) h+=`<div class="pan-row">${okG?`<button class="btn sm primary" data-informe="${encodeURIComponent((el.tid||el.ts?"TAB":el.id)+"¦"+et)}">＋ Generar ${gens.length?"otra / regenerar":"la inspección"}</button>`:`<span class="qc">Para generar una inspección la etapa tiene que estar completa y con los documentos obligatorios.</span>`}</div>`;
   }
@@ -5512,6 +5546,7 @@ function v2click(e,P,U,redraw,root){
   const su=g("[data-sup]"); if(su){ const c=(P.comCtx.coms||[]).find(x=>String(x.id)===su.dataset.sup); if(!c) return;
     apiCerrarComentario(c.id,!c.cerrado).then(r=>{ if(r.ok) P.comCtx.actualizar(c.id,Object.assign({cerrado:!c.cerrado},r.row||{}, !ONLINE?{cerrado_por:(P.user&&P.user.nombre)||"demo"}:{})); redraw(); }); return; }
   const vi=g("[data-vista]"); if(vi){ U.vista=vi.dataset.vista==="porT"?"porT":"comb"; try{ localStorage.setItem("v2vistaTab2",U.vista); }catch(e){} U.panel=null; U.pasoSel=null; redraw(); return; }
+  { const idl=g("[data-insdel]"); if(idl){ const r=(rpReg.list||[]).find(x=>x.id===idl.dataset.insdel); if(r&&confirm("¿Borrar la inspección "+r.num+" del "+(r.fecha||"")+"? Se borra el registro y su PDF.")){ rpBorrar(r).then(()=>redraw()).catch(e=>alert("No se pudo borrar: "+(e.message||e))); } return; } }
   { const iv=g("[data-insver]")||g("[data-insbaj]"); if(iv){ const id=iv.dataset.insver||iv.dataset.insbaj; const r=(rpReg.list||[]).find(x=>x.id===id); if(r){ rpPdfDe(r).then(b=>{ if(!b){ alert("No encuentro el PDF de esa inspección; generala de nuevo."); return; }
       if(iv.dataset.insver) rpMostrar(b,r.archivo); else rpBajar(b,r.archivo); }); } return; } }
   const inf=g("[data-informe]"); if(inf){ const [elId,et]=decodeURIComponent(inf.dataset.informe).split("¦"); P.onInforme(elId,et); return; }
