@@ -525,6 +525,29 @@
 .mp tr.mp-sec td{background:#e8eef6;color:#1e3a5f;font-weight:800;font-size:11.5px;text-transform:uppercase;letter-spacing:.4px;text-align:left;position:static}
 .mp .mp-sep{border-left:2px solid #cbd5e1}
 .mp td.mp-c{line-height:1}
+.mp .mp-av{min-width:118px;white-space:nowrap;text-align:left;width:1%}
+.mp td.mp-card,.mp th.mp-card{width:380px;min-width:380px;max-width:380px;padding:1px 6px 1px 0}
+/* desplegada: cada local en una sola línea (punto, número, nombre, 💬, barra y %) */
+.mp td.mp-card .ps-item{width:100%;box-sizing:border-box;flex-wrap:nowrap;padding:4px 10px;color:var(--ink);font-size:13px;cursor:pointer}
+.mp td.mp-card .ps-item .ps-bar{flex:0 0 64px;height:5px;border-radius:3px;background:#e2e8f0;overflow:hidden;display:block;order:5}
+.mp td.mp-card .ps-item b{order:6;min-width:36px;text-align:right}
+.mp td.mp-card .ps-item .ps-bar>span{display:block;height:100%}
+.mp td.mp-card button.ps-item{border:0;background:transparent;color:var(--ink);box-shadow:none}
+/* desplegada, cada local es la misma tarjeta de la lista, estirada: la fila entera es la tarjeta y adentro quedan las columnas de etapas */
+.mp table.mp-cards{border-spacing:0 3px}
+.mp table.mp-cards thead th{border-bottom:0}
+.mp-cards tr.mp-fila>td{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding-top:2px;padding-bottom:2px}
+.mp-cards tr.mp-fila>td:first-child{border-left:1px solid var(--line);border-radius:9px 0 0 9px;padding-left:0}
+.mp-cards tr.mp-fila>td:last-child{border-right:1px solid var(--line);border-radius:0 9px 9px 0}
+.mp-cards tr.mp-fila>td.mp-sep{border-left:1px solid #e2e8f0}
+.mp-cards tr.mp-fila.ir{cursor:pointer}
+.mp-cards tr.mp-fila:hover>td{background:#f8fafc;border-color:var(--brand2)}
+.mp-cards tr.mp-sec td{border-radius:6px}
+.mp td.mp-loc,.mp th.mp-loc,.mp .mp-com{width:1%}
+.mp td.mp-av b{font-size:12px;margin-left:6px;display:inline-block;min-width:34px;text-align:right}
+.mp-bar{display:inline-block;width:70px;height:6px;border-radius:3px;background:#e2e8f0;overflow:hidden;vertical-align:middle}
+.mp-bar>span{display:block;height:100%}
+.mp .mp-com{min-width:34px;white-space:nowrap}
 .mp-insp{display:inline-block;width:9px;height:11px;border-radius:2px;margin-left:3px;vertical-align:middle;background:linear-gradient(#fff,#fff) 2px 3px/5px 1px no-repeat,linear-gradient(#fff,#fff) 2px 6px/5px 1px no-repeat,#1d4ed8}
 .overlay.emb{position:static;inset:auto;background:none;z-index:auto;display:flex;flex:1 1 auto;min-width:0;align-items:stretch;justify-content:stretch;padding:0}
 .overlay.emb>.modal{max-width:none!important;width:100%;height:calc(100vh / var(--z,1) - var(--hdrh,0px) - 22px);max-height:none;border-radius:14px;box-shadow:var(--shadow);margin:0}
@@ -633,6 +656,14 @@
 .modal.local.embed{max-width:none;width:100%;height:calc(100vh / var(--z,1) - var(--hdrh,0px) - 22px);max-height:none;border-radius:14px;box-shadow:var(--shadow);resize:none}
 .planolayout.s3>.planocol,.planolayout.s3>.lv-embed,.planolayout.s3>.planoside{position:sticky;top:calc(var(--hdrh,0px) + 10px)}
 .planolayout.s3>.planoside{max-height:calc(100vh / var(--z,1) - var(--hdrh,0px) - 22px)}
+/* notebook: dos columnas (plano + medio); la lista de la derecha solo en pantalla súper ancha, donde se expande en el Estado por local */
+@media (max-width:1699px){ .planolayout.s3>.planoside,.planolayout.s3>.s3-div.lista{display:none!important} }
+.ps-exp{margin-left:6px;border:1px solid var(--line);background:#fff;border-radius:6px;padding:0 6px;font-size:13px;line-height:18px;cursor:pointer;color:#1e3a5f}
+.ps-exp:hover{background:#eef2f7}
+.mp-tit{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);display:flex;align-items:center;gap:8px;margin:-2px 2px -2px}
+.mp-tit span{font-weight:700}
+@keyframes mpExp{from{clip-path:inset(0 0 0 72%);opacity:.6}to{clip-path:inset(0 0 0 0);opacity:1}}
+@media (min-width:1700px){ .planolayout.s3 .mpanel{animation:mpExp .28s ease-out} }
 .planocol.verlocales>.planobox,.planocol.verlocales>.legend{display:none}
 /* ===== v2: PC / TV apaisada — pantalla compacta ===== */
 .etbtns{display:inline-flex;align-items:center;gap:4px}
@@ -1395,7 +1426,12 @@ body.wfija .planolayout:not(.s3)>.planoside{position:sticky;top:calc(var(--hdrh,
 <script>
 /* visor: los documentos adjuntos y los informes se abren para verlos (imagen o PDF página por página); "Descargar" está adentro */
 (function(){
-  async function bajar(href,nombre){ try{ const r=await fetch(href); if(!r.ok) throw new Error("HTTP "+r.status); const u=URL.createObjectURL(await r.blob());
+  /* los enlaces firmados de los archivos vencen (12 h): si la app quedó abierta de un día para el otro, se pide un enlace nuevo y se reintenta */
+  async function refirmar(href){ const m=/\/storage\/v1\/object\/sign\/([^/]+)\/([^?]+)/.exec(href||""); if(!m||typeof getSB!=="function"||!getSB()) return null;
+    try{ const r=await getSB().storage.from(m[1]).createSignedUrl(decodeURIComponent(m[2]),12*3600); return (r&&r.data&&r.data.signedUrl)||null; }catch(e){ return null; } }
+  window.__refirmar=refirmar;
+  async function traer(href){ let r=await fetch(href); if(!r.ok&&[400,401,403].indexOf(r.status)>=0){ const n=await refirmar(href); if(n){ r=await fetch(n); if(r.ok) document.querySelectorAll('a[href="'+href.replace(/"/g,'\\"')+'"]').forEach(a=>{ a.href=n; }); } } return r; }
+  async function bajar(href,nombre){ try{ const r=await traer(href); if(!r.ok) throw new Error("HTTP "+r.status); const u=URL.createObjectURL(await r.blob());
       const a=document.createElement("a"); a.href=u; a.download=nombre||"archivo"; a.setAttribute("data-bajar","1"); document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),4000); }
     catch(e){ console.error("descarga",e); window.open(href,"_blank"); } }
   const PDFJS="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
@@ -1410,7 +1446,7 @@ body.wfija .planolayout:not(.s3)>.planoside{position:sticky;top:calc(var(--hdrh,
     document.addEventListener("keydown",esc); document.body.appendChild(ov);
     const C=ov.querySelector(".vis-c"), msg=t=>{ C.innerHTML='<div class="vis-m"></div>'; C.firstChild.textContent=t; };
     (async()=>{ try{
-      const r=await fetch(href); if(!r.ok) throw new Error("HTTP "+r.status); const buf=await r.arrayBuffer();
+      const r=await traer(href); if(!r.ok) throw new Error("HTTP "+r.status); const buf=await r.arrayBuffer();
       if(/\.pdf$/i.test(nombre||href)||/^data:application\/pdf/.test(href)){
         const lib=await cargarPdfjs(); const doc=await lib.getDocument({data:new Uint8Array(buf)}).promise; C.innerHTML="";
         const W=Math.min(C.clientWidth-16,1100), dpr=Math.min(window.devicePixelRatio||1,2);
@@ -1432,6 +1468,7 @@ body.wfija .planolayout:not(.s3)>.planoside{position:sticky;top:calc(var(--hdrh,
   function galeria(items,i0){ let i=i0; const ov=document.createElement("div"); ov.className="fgal";
     ov.innerHTML='<div class="fgal-h"><span class="n"></span><a data-g="bajar" target="_blank" rel="noopener">⬇ Descargar</a><button data-g="cerrar" aria-label="Cerrar">✕ Cerrar</button></div><div class="fgal-c"><img alt=""><button class="fgal-ar izq" data-g="ant" aria-label="Anterior">‹</button><button class="fgal-ar der" data-g="sig" aria-label="Siguiente">›</button></div>';
     const im=ov.querySelector("img"), nm=ov.querySelector(".n"), dl=ov.querySelector("[data-g=bajar]");
+    im.onerror=async()=>{ const it=items[i]; if(it.re||!window.__refirmar) return; it.re=1; const n=await window.__refirmar(it.src); if(n){ it.src=n; pinta(); } };
     const pinta=()=>{ const it=items[i]; im.src=it.src; nm.textContent=(items.length>1?(i+1)+" / "+items.length+(it.txt?" · ":""):"")+(it.txt||""); dl.href=it.src; dl.setAttribute("download",(it.txt||"foto").replace(/[\\/:*?"<>|]+/g,"_").slice(0,60)+".jpg");
       ov.querySelectorAll(".fgal-ar").forEach(b=>{ b.style.display=items.length>1?"":"none"; }); };
     const ir=d=>{ i=(i+d+items.length)%items.length; pinta(); };
@@ -2674,7 +2711,7 @@ async function rpPlanosAtlas(data,local,el){
     let o=0.42; if(!den(best.x+best.nx*o,best.y+best.ny*o)&&den(best.x-best.nx*o,best.y-best.ny*o)) o=-o; bur.push({x:best.x+best.nx*o,y:best.y+best.ny*o,t:t.T,r:0.3}); });
   if(!el.ts){ const g=ps.reduce((a,b)=>((b.bb[2]-b.bb[0])*(b.bb[3]-b.bb[1])>(a.bb[2]-a.bb[0])*(a.bb[3]-a.bb[1])?b:a)); const lab=g.lab||[(g.bb[0]+g.bb[2])/2,(g.bb[1]+g.bb[3])/2];
     bur.push({x:lab[0],y:lab[1],t:el.tipo==="SOLADO"?"S":"C",r:0.34,cuad:true}); }
-  const marca=(k,fuerte)=>{ const sw=v=>(v*k).toFixed(3); let h=`<path d="${PP.map(poly).join("")}" fill="${fuerte?"rgba(220,38,38,.30)":"rgba(22,163,74,.16)"}" stroke="${fuerte?"#dc2626":"#16a34a"}" stroke-width="${sw(fuerte?5:3.5)}" fill-rule="evenodd"/>`;
+  const marca=(k,fuerte)=>{ const sw=v=>(v*k).toFixed(3); let h=`<path d="${PP.map(P=>poly(atlasVivo(P))).join("")}" fill="${fuerte?"rgba(220,38,38,.30)":"rgba(22,163,74,.16)"}" stroke="${fuerte?"#dc2626":"#16a34a"}" stroke-width="${sw(fuerte?5:3.5)}" fill-rule="evenodd"/>`;
     if(fuerte) return h;
     tabs.forEach(t=>{ t.sg.forEach(q=>{ h+=`<line x1="${q[0]}" y1="${q[1]}" x2="${q[2]}" y2="${q[3]}" stroke="#16a34a" stroke-width="${sw(9)}" stroke-linecap="round"/>`; }); });
     const R=Math.max(0.5,32*k);   // radio de la burbuja: mínimo 32 px en la imagen
@@ -2876,7 +2913,7 @@ async function rpGenerarPDF(args){ const {data,user,local,el,et,num,cfg,coms,fir
   // pie de página
   const tot=pages.length; pages.forEach((pg,i)=>{ const yy=M-14; pg.drawLine({start:{x:M,y:yy+10},end:{x:A4[0]-M,y:yy+10},thickness:0.5,color:LI});
     txt(pg,codLoc+" · "+ab+"-E"+etN,M,yy,{size:7,c:GR});
-    const mid=(cfg.obra||"Chalet")+" · Generado por Avance de Obra · "+rpAhora(); txt(pg,mid,A4[0]/2-fR.widthOfTextAtSize(rpTx(mid),7)/2,yy,{size:7,c:GR});
+    const mid=(cfg.obra||"Chalet")+" · "+rpAhora(); txt(pg,mid,A4[0]/2-fR.widthOfTextAtSize(rpTx(mid),7)/2,yy,{size:7,c:GR});
     const h="Hoja "+(i+1)+" de "+tot; txt(pg,h,A4[0]-M-fR.widthOfTextAtSize(h,7),yy,{size:7,c:GR}); });
   pdf.setTitle(num+" · "+archivo); pdf.setAuthor(nomFirm);
   if(firmasSolas&&!adelantar&&totFilas>4) return rpGenerarPDF(Object.assign({},args,{adelantar:Math.min(10,totFilas-2)}));
@@ -3347,7 +3384,7 @@ async function iaPDF({data,R,titulo,fg,user}){
     ensure(14+ln.length*10); txt(c.loc+" · "+c.el,M,y-10,{b:true,size:8.5}); { let r=rpTx(c.ref); while(r.length>4&&fR.widthOfTextAtSize(r,7)>140) r=r.slice(0,-2); if(r!==rpTx(c.ref)) r=r.replace(/\s*\S?$/,"")+"…"; txt(r,M,y-20,{size:7,c:GR}); }
     ln.forEach((s,i)=>txt(s,M+150,y-10-i*10,{size:8.5})); txt(c.autor+" · "+(rpFecha(c.fecha)||""),M+150,y-12-ln.length*10,{size:7,c:GR});
     y-=Math.max(26,ln.length*10+14); pg.drawLine({start:{x:M,y:y+3},end:{x:A4[0]-M,y:y+3},thickness:0.4,color:LI}); });
-  const tot=pages.length; pages.forEach((p,i)=>{ pg=p; const h="Hoja "+(i+1)+" de "+tot; txt(rpCfg().obra+" · Informe de avance · Generado por Avance de Obra · "+rpAhora()+" · "+(user.nombre||user.email),M,M-14,{size:7,c:GR}); txt(h,A4[0]-M-fR.widthOfTextAtSize(h,7),M-14,{size:7,c:GR}); });
+  const tot=pages.length; pages.forEach((p,i)=>{ pg=p; const h="Hoja "+(i+1)+" de "+tot; txt(rpCfg().obra+" · Informe de avance · "+rpAhora()+" · "+(user.nombre||user.email),M,M-14,{size:7,c:GR}); txt(h,A4[0]-M-fR.widthOfTextAtSize(h,7),M-14,{size:7,c:GR}); });
   pdf.setTitle("Informe de avance · "+titulo);
   return pdf.save();
 }
@@ -3365,7 +3402,7 @@ function mapaEstado(local,tipo,et,fg){
   if(!hay) return null; if(!ps.length) return "na";
   const comp=ps.filter(x=>x.p===100).length;
   return comp===ps.length?"C":comp>0?"P":ps.some(x=>x.p>0||x.ini)?"I":"S"; }
-function MapaLocales({locs,fg,onIr}){
+function MapaLocales({locs,fg,onIr,coms}){
   const [reg,setReg]=useState(rpReg.list||[]); useEffect(()=>{ let v=true; rpCargarReg().then(l=>{ if(v) setReg([...(l||[])]); }); return ()=>{ v=false; }; },[]);
   const insp=(l,t,et)=>reg.filter(r=>r.local_id===l.local_id&&r.etapa===et&&r.elTipo===t);
   const tipos=["SOLADO","TABIQUE","CIELORRASO"].filter(t=>!fg.elementos.length||fg.elementos.indexOf(t)>=0);
@@ -3375,14 +3412,20 @@ function MapaLocales({locs,fg,onIr}){
   const filas=useMemo(()=>[...locs].sort(ordL).map(l=>({l,v:cols.map(c=>mapaEstado(l,c.t,c.et,fg))})).filter(f=>f.v.some(x=>x)),[locs,fg,v2adj.list]);
   const tot={}; filas.forEach(f=>f.v.forEach(x=>{ if(x) tot[x]=(tot[x]||0)+1; }));
   let sec=null; const cuerpo=[];
+  const fAct=filtroActivo({...FILTRO_VACIO,...fg}), pct=l=>fAct?pctLocalF(l,{...FILTRO_VACIO,...fg}):avancePct(l);   // como en la lista de locales: el % de lo filtrado
   filas.forEach(f=>{ const k=modG(f.l.modulo)+"|"+f.l.nivel; if(k!==sec){ sec=k; cuerpo.push(<tr key={"s"+k} className="mp-sec"><td colSpan={cols.length+1}>{mNom(modG(f.l.modulo))} · {nNom(f.l.nivel)}</td></tr>); }
-    cuerpo.push(<tr key={f.l.local_id}><td className="mp-loc">{onIr?<button onClick={()=>onIr(f.l)} title="Abrir el local"><b>{f.l.numero}</b> {f.l.nombre||""}</button>:<span><b>{f.l.numero}</b> {f.l.nombre||""}</span>}</td>
-      {f.v.map((x,i)=><td key={i} className={"mp-c"+(x?" mp-"+x:"")+(i>0&&cols[i].t!==cols[i-1].t?" mp-sep":"")} title={x?ELEM_NOM[cols[i].t]+" · Etapa "+cols[i].n+": "+MAPA_EST[x].t+(insp(f.l,cols[i].t,cols[i].et).length?" · con inspección":""):""}>{x?<i className={"mpd mp-"+x}/>:""}{(()=>{ const g=insp(f.l,cols[i].t,cols[i].et); return g.length?<span className="mp-insp" title={"Inspección generada: "+g.map(r=>r.num+" ("+r.fecha+")").join(", ")}/>:null; })()}</td>)}</tr>); });
+    // la misma tarjeta que la lista de la derecha (punto de estado, número, nombre, comentarios, % y barra), más ancha
+    { const l=f.l, p=pct(l), nc=(coms||{})[l.local_id]||0, col=fAct?colorEstF(estadoLocalF(l,{...FILTRO_VACIO,...fg})):colorLocal(l);
+      const tarjeta=<React.Fragment><span className="ps-dot" style={{background:col}}></span><span className="ps-num">{l.numero}</span><span className="ps-nom">{l.nombre||""}</span>
+        {nc?<span className="pscom" title={nc+" comentario"+(nc===1?"":"s")+" abierto"+(nc===1?"":"s")}>💬{nc}</span>:null}<b style={{color:colorPct(p)}}>{p}%</b>
+        <span className="ps-bar"><span style={{width:p+"%",background:colorPct(p)}}></span></span></React.Fragment>;
+    cuerpo.push(<tr key={l.local_id} className={"mp-fila"+(onIr?" ir":"")} onClick={onIr?(e=>{ if(!e.target.closest("button")) onIr(l); }):undefined}><td className="mp-loc mp-card">{onIr?<button className="ps-item" onClick={()=>onIr(l)} title={"Abrir el local · avance "+(fAct?"de lo filtrado":"del local")+": "+p+"%"}>{tarjeta}</button>:<div className="ps-item">{tarjeta}</div>}</td>
+      {f.v.map((x,i)=><td key={i} className={"mp-c"+(x?" mp-"+x:"")+(i>0&&cols[i].t!==cols[i-1].t?" mp-sep":"")} title={x?ELEM_NOM[cols[i].t]+" · Etapa "+cols[i].n+": "+MAPA_EST[x].t+(insp(f.l,cols[i].t,cols[i].et).length?" · con inspección":""):""}>{x?<i className={"mpd mp-"+x}/>:""}{(()=>{ const g=insp(f.l,cols[i].t,cols[i].et); return g.length?<span className="mp-insp" title={"Inspección generada: "+g.map(r=>r.num+" ("+r.fecha+")").join(", ")}/>:null; })()}</td>)}</tr>); } });
   return <div className="mp">
     <div className="mp-ley">{["S","I","P","C","na"].map(k=><span key={k}><i className={"mpd mp-"+k}/> {MAPA_EST[k].t}{tot[k]?<small> ({tot[k]})</small>:null}</span>)}<span><span className="mp-insp"/> Inspección generada</span></div>
     <div className="qc" style={{fontSize:12,color:"#64748b"}}>Tabiques en combinada y cielorrasos: Parcial = algunos completos y otros no. Vacío = el local no tiene ese elemento o esa etapa.</div>
-    <div className="mp-w"><table><thead>
-      <tr><th rowSpan={2} className="mp-loc">Local</th>{tipos.map(t=><th key={t} colSpan={ets.length} className="mp-sep">{ELEM_NOM[t]}</th>)}</tr>
+    <div className="mp-w"><table className="mp-cards"><thead>
+      <tr><th rowSpan={2} className="mp-loc mp-card">Local</th>{tipos.map(t=><th key={t} colSpan={ets.length} className="mp-sep">{ELEM_NOM[t]}</th>)}</tr>
       <tr>{cols.map((c,i)=><th key={i} className={"mp-et"+(i>0&&c.t!==cols[i-1].t?" mp-sep":"")} title={V2_ETQ[c.n-1]}>E{c.n}</th>)}</tr></thead>
       <tbody>{cuerpo}</tbody></table>{!filas.length && <div className="mq-vacio">No hay locales con estos filtros.</div>}</div></div>; }
 /* 📂 Documentos dentro del panel del medio (compu) */
@@ -3403,7 +3446,10 @@ function MapaObra({data,modulo,nivel,opc,onIr}){
   const fg={elementos:F.elementos,etapas:F.etapas,rubros:F.rubros};
   const locs=useMemo(()=>(data.locales||[]).filter(l=>(!F.mods.length||F.mods.indexOf(modG(l.modulo))>=0)&&(!F.nivs.length||F.nivs.indexOf(l.nivel)>=0)),[data,F.mods,F.nivs]);
   const hay=F.mods.length||F.nivs.length||F.elementos.length||F.etapas.length||F.rubros.length;
+  const coms=useMemo(()=>{ const m={}, pById={}; (data.locales||[]).forEach(l=>(l.partes||[]).forEach(p=>{ pById[p.parte_id]=p; })); const f={...FILTRO_VACIO,...fg};
+    (data.comentarios||[]).forEach(c=>{ if(c.parent_id||c.cerrado) return; if(!comEnFiltro(c,pById,f)) return; m[c.local_id]=(m[c.local_id]||0)+1; }); return m; },[data,F.elementos,F.etapas,F.rubros]);
   return <div className="lv-embed"><div className="mpanel">
+    <div className="mp-tit">Locales <span>{locs.length}</span></div>
     <div className="mpf">
       <span className="mpf-g"><span className="mpf-l">Sector</span>{MODS.map(m=><button key={m} className={F.mods.indexOf(m)>=0?"on":""} onClick={()=>tog("mods",m)}>{mLbl(m)}</button>)}</span>
       <span className="mpf-g"><span className="mpf-l">Planta</span>{nivs.map(([c,n])=><button key={c} className={F.nivs.indexOf(c)>=0?"on":""} title={n} onClick={()=>tog("nivs",c)}>{c}</button>)}</span>
@@ -3412,7 +3458,7 @@ function MapaObra({data,modulo,nivel,opc,onIr}){
       {opc && <MultiFiltro label="Rubro" opciones={opc.rubros} valor={F.rubros} onChange={v=>setF(f=>({...f,rubros:v}))} grupos={grupoRubro}/>}
       <button className="mpf-x" disabled={!hay} title={hay?"Ver todo (sin ningún filtro)":"Se ve todo"} onClick={()=>setF(()=>({mods:[],nivs:[],elementos:[],etapas:[],rubros:[]}))}>Ver todo</button>
     </div>
-    <MapaLocales locs={locs} fg={fg} onIr={onIr}/></div></div>; }
+    <MapaLocales locs={locs} fg={fg} onIr={onIr} coms={coms}/></div></div>; }
 function InformeAvancePanel({data,user,modulo,nivel,filtro,opc,onClose,onIr,embed}){
   useAdj("__informe__");
   const [vista,setVista]=useState(()=>{ try{ return localStorage.getItem("av_ia_vista")||"resumen"; }catch(e){ return "resumen"; } });
@@ -3440,7 +3486,7 @@ function InformeAvancePanel({data,user,modulo,nivel,filtro,opc,onClose,onIr,embe
             <MultiFiltro label="Rubro" opciones={opc.rubros} valor={fg.rubros} onChange={v=>setFg(f=>({...f,rubros:v}))} grupos={grupoRubro}/></span>}
           <span style={{flex:1}}>{msg&&<span className="rp-no">{msg}</span>}</span>
           {(embed||vista==="resumen") && <button className="btn primary" disabled={busy} onClick={pdf}>{busy?"Armando PDF…":"⬇ Descargar PDF"}</button>}</div>
-        {!embed && <div className="rp-tabs">{[["resumen","Resumen"],["mapa","Estado por local"]].map(([k,t])=><button key={k} className={vista===k?"on":""} onClick={()=>cambiarVista(k)}>{t}</button>)}</div>}
+        {!embed && <div className="rp-tabs">{[["resumen","Resumen"],["mapa","Locales"]].map(([k,t])=><button key={k} className={vista===k?"on":""} onClick={()=>cambiarVista(k)}>{t}</button>)}</div>}
         {!embed && vista==="mapa" ? <MapaLocales locs={locs} fg={fg} onIr={onIr?(l=>{ onClose(); onIr(l); }):null}/> : <>
         <div className="ia-kpis">
           <div><b style={{color:colorPct(R.general)}}>{R.general}%</b><span>avance {filtroActivo(fg)?"de lo filtrado":"general"}</span></div>
@@ -5460,6 +5506,22 @@ function atlasProy(g,x,y){ let best=null; for(let i=1;i<g.pts.length;i++){ const
     const d=Math.hypot(x-a[0]-t*dx,y-a[1]-t*dy); if(!best||d<best.d) best={d,s:g.acc[i-1]+t*Math.sqrt(L2)}; } return best; }
 // lleva un punto a la pared más cercana del contorno del local (y lo corre 35 cm hacia adentro)
 const atlasPolyCache={};
+/* contorno con vértices vivos (solo para dibujar): un escalón chico en una esquina (dos tramos de menos de 25 cm entre dos paredes en ángulo,
+   como el hueco de una junta o mocheta) se reemplaza por la esquina donde se cruzan las dos paredes. No cambia los paramentos ni los tabiques. */
+function atlasVivo(P){ P=P.slice(); const L=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]);
+  for(let vuelta=0;vuelta<20;vuelta++){ let hecho=false; const n=P.length; if(n<6) break;
+    for(let i=0;i<n&&!hecho;i++){ const a0=P[(i-1+n)%n], p1=P[i], p2=P[(i+1)%n], p3=P[(i+2)%n], b1=P[(i+3)%n];
+      if(L(a0,p1)<0.3||L(p3,b1)<0.3||L(p1,p2)>0.25||L(p2,p3)>0.25||L(p1,p2)<0.01||L(p2,p3)<0.01) continue;
+      const ua=[(p1[0]-a0[0])/L(a0,p1),(p1[1]-a0[1])/L(a0,p1)], ub=[(b1[0]-p3[0])/L(p3,b1),(b1[1]-p3[1])/L(p3,b1)], cr=ua[0]*ub[1]-ua[1]*ub[0];
+      if(Math.abs(ua[0]*ub[0]+ua[1]*ub[1])>=0.94||Math.abs(cr)<1e-6) continue;
+      const w=[p3[0]-a0[0],p3[1]-a0[1]], t=(w[0]*ub[1]-w[1]*ub[0])/cr, X=[a0[0]+ua[0]*t,a0[1]+ua[1]*t];
+      if(L(X,p1)>0.35||L(X,p3)>0.35) continue;
+      const k=[i,(i+1)%n,(i+2)%n]; P=P.filter((q,j)=>k.indexOf(j)<0); P.splice(Math.min(i,P.length),0,X); hecho=true; }
+    if(!hecho) break; }
+  return P; }
+const atlasVivoCache={};
+function atlasVivoD(ps){ const k=ps.map(x=>x.id+"|"+x.d.length).join(";"); if(atlasVivoCache[k]) return atlasVivoCache[k];
+  return atlasVivoCache[k]=atlasPolys(ps).map(P=>"M"+atlasVivo(P).map(q=>(+q[0].toFixed(3))+","+(+q[1].toFixed(3))).join("L")+"Z").join(""); }
 function atlasPolys(ps){ const o=[]; ps.forEach(x=>{ const k=x.id+"|"+x.d.length;   // cada subtrazo (M…Z) es un polígono aparte: si no, aparecen diagonales que unen las partes
     if(!atlasPolyCache[k]) atlasPolyCache[k]=x.d.split(/(?=M)/).map(sp=>{ const P=[]; sp.replace(/(-?\d+\.?\d*),(-?\d+\.?\d*)/g,(m,a,b)=>{ P.push([+a,+b]); return m; });
       if(P.length>1&&Math.hypot(P[0][0]-P[P.length-1][0],P[0][1]-P[P.length-1][1])<1e-6) P.pop(); return P; }).filter(P=>P.length>2);
@@ -5841,8 +5903,10 @@ function LocalDetail({local,data,user,onClose,onSaved,initialParte,foco,vecinos,
     setTimeout(()=>{const el=document.getElementById("pt-"+pid); if(el) (MATRIZ_V2?v2saltar(el):el.scrollIntoView({behavior:"smooth",block:"start"}));},50); }
   // v2: informe de etapa de un elemento, desde el local (con lo guardado: si hay cambios sin guardar, pide guardar antes)
   async function generarInforme(elId,et){
-    if(elId==="TAB"&&!dirty){ // elegir los tabiques
-      const l0={...local,partes:draft.partes}; const st=rpEstadoLocal(l0,et).find(x=>x.el.id==="TAB"); if(!st) return;
+    // con cambios sin guardar (un documento enlazado, una foto, un estado): primero se guardan y después se genera
+    if(dirty){ setMsg("Guardando los cambios antes de generar…"); const rs=await guardar(); if(!rs||!rs.ok) return; }
+    if(elId==="TAB"){ // elegir los tabiques
+      const l0={...local,partes:draft.partes}; const st=rpEstadoLocal(l0,et).find(x=>x.el.id==="TAB"); if(!st){ setMsg("Error: no se encontraron los tabiques de esta etapa para generar la inspección."); return; }
       const reg=await rpCargarReg(); const m=rpTabsInformados(reg,local.local_id,et);
       const tabs=await v2ElegirTabs(st.tsEst||[],m); if(!tabs) return;
       const el=v2elementos(draft.partes).find(x=>x.id==="TAB");
@@ -5854,8 +5918,7 @@ function LocalDetail({local,data,user,onClose,onSaved,initialParte,foco,vecinos,
       try{ const r=await rpGenerarVarios({items:[{l:l0,el,tabs}],et,data,user,cfg:rpCfg(),coms:comsT,firmaAhora:fAhora});
         setMsg("Inspección "+r[0].rec.num+" ("+r[0].rec.ts.join(", ")+") generada ✓ · la ves en el botón 🧾 de la etapa y en Inspecciones"); }
       catch(e){ setMsg("Error: "+(e.message||e)); } return; }
-    if(dirty){ setMsg("Guardá los cambios antes de generar la inspección."); return; }
-    const l={...local,partes:draft.partes}; const el=v2elementos(draft.partes).find(x=>x.id===elId); if(!el) return;
+    const l={...local,partes:draft.partes}; const el=v2elementos(draft.partes).find(x=>x.id===elId); if(!el){ setMsg("Error: no se encontró el elemento para generar la inspección."); return; }
     const comsI=await v2RevisarComsInsp({coms:(comCtx&&comCtx.coms)||[],ids:el.partes.map(p=>p.parte_id),et,elNom:el.nom||elId,puedeCerrar:c=>comCtx.puedeCerrar(c)}); if(!comsI) return;
     const fAhora=await v2PedirFirma(user,1); if(fAhora===undefined) return;   // canceló la firma
     setMsg("Generando inspección…");
@@ -6898,7 +6961,7 @@ function App(){
   const wide=MATRIZ_V2&&ancho3;   // v2: PC / TV apaisada → pantalla compacta (2 filas arriba y 3 columnas)
   const [psQ,setPsQ]=useState("");   // buscador de la lista de locales (pantalla grande)
   // anchos de las columnas (plano en % del ancho, lista en px); se arrastran desde los separadores y se recuerdan en este navegador
-  const S3_DEF={plan:34,lista:230};
+  const S3_DEF={plan:34,lista:300};
   const [s3w,setS3w]=useState(()=>{ try{ return Object.assign({},S3_DEF,JSON.parse(store.get("s3anchos")||"{}")); }catch(e){ return S3_DEF; } });
   const s3Guardar=w=>{ store.set("s3anchos",JSON.stringify(w)); return w; };
   const s3Reset=k=>setS3w(w=>s3Guardar({...w,[k]:S3_DEF[k]}));
@@ -7602,9 +7665,10 @@ function App(){
   const centro=k=>{ const ir=()=>{ setSel(null); setSelParte(null); setSelFoco(null); setReporteOpen(k==="resumen"); setRepEtapaOpen(k==="insp"); setDocsOpen(k==="docs"); setComsOpen(false); };
     if(sel&&window.__lvSalir) window.__lvSalir(ir); else ir(); };
   const verMapa=()=>centro(null);
+  const mapaVis=MATRIZ_V2&&ancho3&&!calib&&!sel&&!(reporteOpen||comsOpen||repEtapaOpen||docsOpen);   // con el Estado por local en el medio, la lista de la derecha no hace falta (tiene avance y comentarios)
   const cAct=k=>cOK&&!sel&&(k==="resumen"?reporteOpen:k==="coms"?!!comsOpen:k==="insp"?repEtapaOpen:k==="docs"?docsOpen:!(reporteOpen||comsOpen||repEtapaOpen||docsOpen));
   const infBtns=<React.Fragment>
-        {cOK && <button className={cAct(null)?"on":""} onClick={verMapa} title="Estado por local (cierra el local abierto)"><Ico n="mapa" s={18}/><span className="ibt">Estado</span></button>}
+        {cOK && <button className={cAct(null)?"on":""} onClick={verMapa} title="Locales: estado y avance de cada local (cierra el local abierto)"><Ico n="mapa" s={18}/><span className="ibt">Locales</span></button>}
         <button className={cAct("resumen")?"on":""} onClick={()=>cOK?centro("resumen"):setReporteOpen(true)} title="Resumen de avance"><Ico n="avance" s={18}/><span className="ibt">Resumen</span></button>
         <button className={"conbadge"+(cAct("coms")?" on":"")} onClick={()=>abrirComs()} title="Todos los comentarios de la obra"><Ico n="comentarios" s={18}/><span className="ibt">Comentarios</span>{badgeComs}</button>
         {(user.rol==="admin"||user.rol==="editor") && <button className={cAct("insp")?"on":""} onClick={()=>cOK?centro("insp"):setRepEtapaOpen(true)} title="Inspecciones"><Ico n="inspecciones" s={18}/><span className="ibt">Inspecciones</span></button>}
@@ -7852,7 +7916,7 @@ function App(){
             {/* Atlas: cada local es su figura, pintada según el avance; se toca para abrir la ficha */}
             {AV && <svg className={"atl-ov"+(calib?" cal":"")} viewBox={AV.crop.join(" ")} preserveAspectRatio="none">
               {localesPlano.map(l=>{ const ps=AV.match[l.local_id]; if(!ps) return null; const fuera=fAct&&!calib&&!localEnFiltro(l,filtroG);
-                return <path key={l.local_id} d={ps.map(x=>x.d).join(" ")} fillRule="evenodd" className={(sel&&sel.local_id===l.local_id?"on":"")+(fuera?" fuera":"")}
+                return <path key={l.local_id} d={atlasVivoD(ps)} fillRule="evenodd" className={(sel&&sel.local_id===l.local_id?"on":"")+(fuera?" fuera":"")}
                   onClick={e=>{ if(!calib) irLocal(l,null); else if(calibTarget==="localPos") planoClick(e); else if(l.local_id!==calibSel||calibTarget==="local") calElegir(l); }}><title>{l.numero+" · "+l.nombre}</title></path>; })}
               {(()=>{ const pid=calib&&calibTarget!=="local"&&calibTarget!=="localPos"?calibTarget:(arr&&arr.pid)||selParte; const lid=calib?calibSel:(sel&&sel.local_id); if(!pid||!lid) return null;
                 const l=(data.locales||[]).find(x=>x.local_id===lid), pt=l&&((borrador&&borrador.local_id===lid?borrador.partes:l.partes)||[]).find(x=>x.parte_id===pid);
@@ -7932,7 +7996,7 @@ function App(){
             : cOK&&repEtapaOpen ? <ReporteEtapaPanel embed data={data} user={user} modulo={modulo} nivel={nivel} onClose={()=>setRepEtapaOpen(false)} onPerfil={()=>setPerfilOpen(true)}/>
             : cOK&&docsOpen ? <DocsCentro user={user} onClose={()=>setDocsOpen(false)}/>
             : <MapaObra data={data} modulo={modulo} nivel={nivel} opc={opcFiltro} onIr={l=>{ if(l.modulo!==modulo||l.nivel!==nivel) cambiarArea(l.modulo,l.nivel); irLocal(l); }}/>)}
-          {s3 && <div className="s3-div" title="Arrastrá para cambiar el ancho (doble clic: volver al original)" onPointerDown={e=>s3Arrastrar("lista",e)} onDoubleClick={()=>s3Reset("lista")}><span/></div>}
+          {s3 && !mapaVis && <div className="s3-div lista" title="Arrastrá para cambiar el ancho (doble clic: volver al original)" onPointerDown={e=>s3Arrastrar("lista",e)} onDoubleClick={()=>s3Reset("lista")}><span/></div>}
           {calib && AV && <div className="calpanel">{(()=>{ const l=(data.locales||[]).find(x=>x.local_id===calibSel);
               const tabs=l?((borrador&&borrador.local_id===l.local_id)?borrador.partes:l.partes).filter(p=>p.tipo==="TABIQUE").sort((a,b)=>(+a.indice||0)-(+b.indice||0)):[];
               const i=tabs.findIndex(p=>p.parte_id===calibTarget), sig=tabs[i+1], conTab=l&&i>=0;
@@ -7983,8 +8047,8 @@ function App(){
                 <label className="chip" style={{cursor:"pointer"}} title="Cargar en la prueba un archivo de asignación de tabiques (no toca los locales que ya calibraste a mano)">⬆ Importar<input type="file" accept=".json,application/json" style={{display:"none"}} onChange={e=>{ const f=e.target.files&&e.target.files[0]; e.target.value=""; importarPrueba(f); }}/></label></div>}
               </React.Fragment>; })()}</div>}
           {/* rev16: lista lateral de locales (solo se ve en pantalla grande / TV) */}
-          <div className="planoside">
-            <div className="ps-tit">Locales del sector <span>{localesArea.length}</span></div>
+          <div className="planoside" style={mapaVis?{display:"none"}:null}>
+            <div className="ps-tit">{cOK?"Locales":"Locales del sector"} <span>{localesArea.length}{cOK && <button className="ps-exp" onClick={verMapa} title="Ver la tabla completa de locales, con el estado por etapa (cierra el local abierto)">⤢</button>}</span></div>
             {wide && <input className="ps-q" placeholder="🔍 Buscar local…" value={psQ} onChange={e=>setPsQ(e.target.value)}/>}
             {[...localesArea].sort((a,b)=>(a.numero||"").localeCompare(b.numero||"",'es',{numeric:true}))
               .filter(l=>!fAct||localEnFiltro(l,filtroG))
