@@ -662,6 +662,15 @@
 .ps-exp:hover{background:#eef2f7}
 .mp-tit{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);display:flex;align-items:center;gap:8px;margin:-2px 2px -2px}
 .mp-tit span{font-weight:700}
+.mp-ver{display:inline-flex;margin-left:10px;border:1px solid var(--line);border-radius:9px;overflow:hidden;text-transform:none;letter-spacing:0}
+.mp-ver button{border:0;background:#fff;color:#334155;font-size:12.5px;font-weight:700;padding:5px 12px;cursor:pointer}
+.mp-ver button+button{border-left:1px solid var(--line)}
+.mp-ver button.on{background:var(--brand);color:#fff}
+.mpanel .rp-sec.ctl{display:flex;flex-direction:column;gap:8px;flex:1;min-height:0}
+.mpanel .rp-sec.ctl .mp-w{flex:1;min-height:0;overflow:auto}
+.mpanel .rp-sec.gen{flex:1;min-height:0;overflow:auto}
+.mpanel .rp-sec.ctl .mp-ley,.mpanel .rp-sec.ctl .rp-pie,.mpanel .rp-sec.ctl .rp-firma{font-size:12.5px}
+.mpanel .rp-sec.ctl .rp-pie .lnk,.mpanel .rp-sec.ctl .rp-pie label{font-size:12.5px}
 @keyframes mpExp{from{clip-path:inset(0 0 0 72%);opacity:.6}to{clip-path:inset(0 0 0 0);opacity:1}}
 @media (min-width:1700px){ .planolayout.s3 .mpanel{animation:mpExp .28s ease-out} }
 .planocol.verlocales>.planobox,.planocol.verlocales>.legend{display:none}
@@ -3121,10 +3130,11 @@ function ImportarPanel({data,user,onClose,onGuardado}){
 const P_ID=p=>(p&&p.id)||"paquete";
 const YA_EXISTE=e=>/exist|duplicate|409/i.test(String((e&&(e.message||e.error||e.statusCode))||""));
 
-function ReporteEtapaPanel({data,user,modulo,nivel,onClose,onPerfil,embed}){
+function ReporteEtapaPanel({data,user,modulo,nivel,onClose,onPerfil,embed,enLocales,tabExt,locsExt,fgExt,comsExt,onIr}){
   const comCtx=React.useContext(ComCtx);
   const [, setAdjTick]=useAdj("__reportes__");   // carga los documentos y fotos guardados
-  const [tab,setTab]=useState("control");
+  const [tab0,setTab]=useState("control"); const tab=enLocales?tabExt:tab0;   // dentro de Locales, la solapa la elige el selector de arriba
+  const fgE={...FILTRO_VACIO,...(fgExt||{})};
   const [ctlSel,setCtlSel]=useState({});   // control: celdas elegidas para generar (local|elemento|etapa → true o los T)
   const [et,setEt]=useState("Primeros pasos");
   // filtro por sector (módulo) y planta: vale para Generar, Generados y Pendientes
@@ -3140,7 +3150,7 @@ function ReporteEtapaPanel({data,user,modulo,nivel,onClose,onPerfil,embed}){
   const [reg,setReg]=useState([]); const [msg,setMsg]=useState(""); const [busy,setBusy]=useState(false);
   useEffect(()=>{ rpCargarReg().then(l=>setReg([...l])); },[]);
   const perfil=v2perfilDe(user);
-  const locs=data.locales.filter(enFil)
+  const locs=(enLocales?locsExt:data.locales.filter(enFil)).slice()
     .sort((a,b)=>(a.modulo+a.nivel).localeCompare(b.modulo+b.nivel)||String(a.numero).localeCompare(String(b.numero),"es",{numeric:true}));
   const filas=[]; locs.forEach(l=>rpEstadoLocal(l,et).forEach(x=>{ if(elFil&&x.el.tipo!==elFil) return; filas.push({l,...x,k:l.local_id+"|"+x.el.id}); }));
   const nListos=filas.filter(f=>f.ok).length;
@@ -3183,10 +3193,12 @@ function ReporteEtapaPanel({data,user,modulo,nivel,onClose,onPerfil,embed}){
   async function bajar(r){ const b=await rpPdfDe(r); if(b) rpBajar(b,r.archivo); else setMsg(CLON?"Ese PDF no está guardado en este navegador; generalo de nuevo.":"No encuentro el PDF de ese informe; generalo de nuevo."); }
   function marcar(r){ r.cargado=!r.cargado; r.cargado_por=r.cargado?(user.nombre||user.email):null; r.cargado_en=r.cargado?rpAhora():null; rpGuardarReg(); rpMarcarReal(r); setReg([...rpReg.list]); }
   const puede=user.rol==="admin"||user.rol==="editor";
-  const regF=reg.filter(r=>enFil(locById[r.local_id]));
+  const locSet=new Set(locs.map(l=>l.local_id));
+  const regF=reg.filter(r=>enLocales?locSet.has(r.local_id):enFil(locById[r.local_id]));
   /* control: una fila por local y una columna por elemento y etapa, como el estado por local.
      celda: "no" (falta: % del elemento), "lista" (completa, sin inspección), "mix" (tabiques: algunos T con inspección y otros completos sin ella), "gen" (inspección generada) */
-  const CT=["SOLADO","TABIQUE","CIELORRASO"];
+  const CT=["SOLADO","TABIQUE","CIELORRASO"].filter(t=>!enLocales||!fgE.elementos.length||fgE.elementos.indexOf(t)>=0);
+  const ETv=V2_ETAPAS.filter(e=>!enLocales||!fgE.etapas.length||fgE.etapas.indexOf(e)>=0);
   const ctl=(tab==="control")?locs.map(l=>{ const c={}; V2_ETAPAS.forEach(e=>{ const xs=rpEstadoLocal(l,e); CT.forEach(t=>{ const ys=xs.filter(x=>x.el.tipo===t); if(!ys.length) return;
       let gen=[], nuevos=0, listos=0, pct=0, motivo="", tsTxt2=[]; const selK=[];
       ys.forEach(x=>{ pct+=x.pct||0; if(!x.ok&&x.motivo) motivo=x.motivo;
@@ -3195,7 +3207,7 @@ function ReporteEtapaPanel({data,user,modulo,nivel,onClose,onPerfil,embed}){
         else { const g=reg.filter(r=>r.local_id===l.local_id&&r.el===x.el.id&&r.etapa===e); g.forEach(r=>gen.push(r)); if(x.ok&&!g.length){ nuevos++; listos++; selK.push({k:l.local_id+"|"+x.el.id+"|"+e,v:true}); } } });
       pct=Math.round(pct/ys.length);
       const est=gen.length?(nuevos?"mix":"gen"):(listos?"lista":"no");
-      c[t+"|"+e]={est,pct,gen,selK,motivo,tsTxt:tsTxt2}; }); }); return {l,c}; }).filter(f=>Object.keys(f.c).length):[];
+      c[t+"|"+e]={est,pct,gen,selK,motivo,tsTxt:tsTxt2}; }); }); return {l,c}; }).filter(f=>Object.keys(f.c).some(k=>ETv.indexOf(k.split("|")[1])>=0)):[];
   const ctlN=Object.values(ctlSel).filter(v=>v&&(!Array.isArray(v)||v.length)).length;
   const ctlToggle=cel=>{ if(!puede||!cel.selK.length) return; setCtlSel(s=>{ const n={...s}; const on=cel.selK.some(q=>n[q.k]); cel.selK.forEach(q=>{ if(on) delete n[q.k]; else n[q.k]=q.v; }); return n; }); };
   const ctlTodas=()=>{ const n={}; ctl.forEach(f=>Object.values(f.c).forEach(cel=>{ if(cel.est==="lista"||cel.est==="mix") cel.selK.forEach(q=>n[q.k]=q.v); })); setCtlSel(n); };
@@ -3210,30 +3222,35 @@ function ReporteEtapaPanel({data,user,modulo,nivel,onClose,onPerfil,embed}){
     }catch(err){ setMsg("Error: "+(err.message||err)); }
     setBusy(false); }
   let secC=null; const filasC=[];
-  ctl.forEach(f=>{ const k=modG(f.l.modulo)+"|"+f.l.nivel; if(k!==secC){ secC=k; filasC.push(<tr key={"s"+k} className="mp-sec"><td colSpan={10}>{mNom(modG(f.l.modulo))} · {nNom(f.l.nivel)}</td></tr>); }
-    filasC.push(<tr key={f.l.local_id}><td className="mp-loc"><span><b>{f.l.numero}</b> {f.l.nombre||""}</span></td>
-      {CT.map(t=>V2_ETAPAS.map((e,i)=>{ const cel=f.c[t+"|"+e]; const cls="mp-c"+(i===0?" mp-sep":"");
+  ctl.forEach(f=>{ const k=modG(f.l.modulo)+"|"+f.l.nivel; if(k!==secC){ secC=k; filasC.push(<tr key={"s"+k} className="mp-sec"><td colSpan={CT.length*ETv.length+1}>{mNom(modG(f.l.modulo))} · {nNom(f.l.nivel)}</td></tr>); }
+    filasC.push(<tr key={f.l.local_id} className={enLocales?"mp-fila":""}>{enLocales?mpTarjetaTd(f.l,fgE,comsExt,onIr):<td className="mp-loc"><span><b>{f.l.numero}</b> {f.l.nombre||""}</span></td>}
+      {CT.map(t=>ETv.map((e,i0)=>{ const i=V2_ETAPAS.indexOf(e); const cel=f.c[t+"|"+e]; const cls="mp-c"+(i0===0?" mp-sep":"");
         if(!cel) return <td key={t+e} className={cls}></td>;
         const on=cel.selK.length&&cel.selK.some(q=>ctlSel[q.k]);
         const tip=ELEM_NOM[t]+" · Etapa "+(i+1)+": "+(cel.est==="no"?"falta ("+cel.pct+"%"+(cel.motivo?" · "+cel.motivo:"")+")":cel.est==="lista"?"lista para generar":cel.est==="gen"?"inspección "+cel.gen.map(r=>r.num+" ("+r.fecha+")").join(", "):"en parte generada, en parte lista")+(cel.tsTxt.length?" · "+cel.tsTxt.join(" · "):"")+(cel.selK.length&&puede?" · tocá para "+(on?"sacarla":"elegirla"):cel.gen.length?" · tocá para verla":"");
         return <td key={t+e} className={cls} title={tip}>{cel.est==="no"?(cel.pct>=100?<span className="ic-pct" style={{color:"#b91c1c"}}>📎 falta</span>:<span className="ic-pct" style={{color:colorPct(cel.pct)}}>{cel.pct}%</span>)
           :<button className={"ic ic-"+cel.est+(on?" sel":"")} onClick={()=>{ if(cel.selK.length&&puede) ctlToggle(cel); else if(cel.gen.length) ver(cel.gen[cel.gen.length-1]); }}>{cel.est==="gen"?"✓":cel.est==="mix"?"◩":""}</button>}</td>; }))}</tr>); });
-  return <div className={"overlay"+(embed?" emb":"")} onClick={e=>{ if(!embed&&e.target===e.currentTarget) onClose(); }}>
-    <div className="modal rp" style={{maxWidth:820}}>
-      <div className="mhead"><div><h2>🧾 Inspecciones</h2><div style={{fontSize:12,opacity:.85}}>Una inspección por local, elemento y etapa (en tabiques, de los T que elijas), solo con la etapa al 100%</div></div>
-        <button className="x" onClick={onClose}>×</button></div>
-      <div className="mbody">
-        <div className="rp-tabs">{[["control","Control"],["generar","Generar"],["generados","Generadas ("+regF.length+")"]].map(([k,t])=>
-          <button key={k} className={tab===k?"on":""} onClick={()=>setTab(k)}>{t}</button>)}</div>
-        <div className="rp-row rp-fil">
-          <label><b>Sector</b><select value={fMod} onChange={e=>{ setFMod(e.target.value); setSel({}); }}><option value="">Todos</option>{MODS.map(m=><option key={m} value={m}>{mNom(m)}</option>)}</select></label>
-          <label><b>Planta</b><select value={fNiv} onChange={e=>{ setFNiv(e.target.value); setSel({}); }}><option value="">Todas</option>{NIVS.map(([c,n])=><option key={c} value={c}>{n}</option>)}</select></label>
-        </div>
-        {tab==="control" && <div className="rp-sec ctl">
+  const CFG=<React.Fragment>
+          <details className="rp-cfg"><summary>Datos del informe y firmas</summary>
+            <div className="rp-grid">
+              <label>Obra<input value={cfg.obra} onChange={e=>setC("obra",e.target.value)}/></label>
+              <label>Plan de acción<input value={cfg.plan} onChange={e=>setC("plan",e.target.value)}/></label>
+              <label>Registro solicitado (código)<input value={cfg.registro} placeholder="ej. OyS-INT-02-02" onChange={e=>setC("registro",e.target.value)}/></label>
+              <label>Asignado<input value={cfg.asignado} onChange={e=>setC("asignado",e.target.value)}/></label>
+              <label>Conformidad — Jefe de Obra<input value={cfg.jefe} disabled={user.rol!=="admin"} onChange={e=>setC("jefe",e.target.value)}/></label>
+              <label>Firma del Jefe de Obra (va en todos los informes)
+                <span style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap"}}>
+                  {cfg.jefeFirma?<img src={cfg.jefeFirma} alt="Firma" style={{height:54,background:"#fff",border:"1px solid var(--line)",borderRadius:8,padding:4}}/>:<span className="qc">Sin firma: sale la línea para firmar a mano</span>}
+                  {user.rol==="admin" && <label className="btn sm">{cfg.jefeFirma?"Cambiar firma":"Cargar firma"}<input type="file" accept="image/*" hidden onChange={e=>{ const f=e.target.files[0]; if(!f) return; const r=new FileReader(); r.onload=()=>setC("jefeFirma",r.result); r.readAsDataURL(f); }}/></label>}
+                  {user.rol==="admin" && cfg.jefeFirma && <button className="lnk" onClick={()=>setC("jefeFirma","")}>Quitar</button>}
+                </span></label>
+            </div></details>
+  </React.Fragment>;
+  const CTL=<div className="rp-sec ctl">
           <div className="mp-ley"><span><i className="ic-pct" style={{color:"#f59e0b"}}>45%</i> Falta</span><span><i className="ic-pct" style={{color:"#b91c1c"}}>📎 falta</i> Al 100%, falta documento</span><span><i className="ic ic-lista"></i> Lista para generar</span><span><i className="ic ic-mix">◩</i> Tabiques: en parte generada</span><span><i className="ic ic-gen">✓</i> Inspección generada</span><span><i className="ic ic-lista sel"></i> Elegida</span></div>
-          <div className="mp mp-w"><table><thead>
-            <tr><th rowSpan={2} className="mp-loc">Local</th>{CT.map(t=><th key={t} colSpan={3} className="mp-sep">{ELEM_NOM[t]}</th>)}</tr>
-            <tr>{CT.map(t=>V2_ETAPAS.map((e,i)=><th key={t+e} className={"mp-et"+(i===0?" mp-sep":"")} title={V2_ETQ[i]}>E{i+1}</th>))}</tr></thead>
+          <div className="mp mp-w"><table className={enLocales?"mp-cards":""}><thead>
+            <tr><th rowSpan={2} className={"mp-loc"+(enLocales?" mp-card":"")}>Local</th>{CT.map(t=><th key={t} colSpan={ETv.length} className="mp-sep">{ELEM_NOM[t]}</th>)}</tr>
+            <tr>{CT.map(t=>ETv.map((e,i0)=>{ const i=V2_ETAPAS.indexOf(e); return <th key={t+e} className={"mp-et"+(i0===0?" mp-sep":"")} title={V2_ETQ[i]}>E{i+1}</th>; }))}</tr></thead>
             <tbody>{filasC}</tbody></table>{!ctl.length && <div className="mq-vacio">No hay locales con esos filtros.</div>}</div>
           <div className="rp-pie">
             {puede && <button className="lnk" onClick={ctlTodas}>Elegir todas las listas</button>}
@@ -3245,7 +3262,32 @@ function ReporteEtapaPanel({data,user,modulo,nivel,onClose,onPerfil,embed}){
           <div className="rp-firma">Firma como <b>{(perfil.titulo?perfil.titulo+" ":"")+(user.nombre||user.email)}</b>
             {perfil.firma ? <img src={perfil.firma} alt="firma"/> : <span className="rp-no">sin firma cargada</span>}
             <button className="lnk" onClick={onPerfil}>{perfil.firma?"Cambiar en Mi perfil":"Cargar firma en Mi perfil"}</button></div>
-        </div>}
+          {enLocales && CFG}
+        </div>;
+  const GEN=<div className="rp-sec gen">
+          {!regF.length && <div className="cvacio">{reg.length?"No hay inspecciones generadas en ese sector y planta.":"Todavía no se generó ninguna inspección."}</div>}
+          {(()=>{ const sup=rpSuperadas(reg); return [...regF].sort((a,b)=>rpOrdenT(b)-rpOrdenT(a)).map(r=><div key={r.id} className="rp-it" style={sup.has(r.id)?{opacity:.75}:null}>
+            <span className="rp-n"><b>{r.num}</b>{sup.has(r.id)?<span className="insp-sup">Superada</span>:null} · Local {r.local} · {RP_ELNOM[r.elTipo]}{r.ts?" "+r.ts.join(", "):""} · {r.etapa}<br/><small>{r.archivo} · {r.hojas} hojas · {r.firmante} · {r.fecha}</small></span>
+            <button className="btn sm" onClick={()=>ver(r)}>👁 Ver</button>
+            {puede && <button className="btn sm" disabled={busy} onClick={()=>regenerar(r)} title="Rehacer el informe con los datos de hoy (mismo número)">↻ Regenerar</button>}
+            <button className="btn sm" onClick={()=>bajar(r)}>⬇ PDF</button>
+            {puede && <button className="btn sm" disabled={busy} title="Borrar esta inspección (registro y PDF)" onClick={async()=>{ if(!confirm("¿Borrar la inspección "+r.num+" del "+(r.fecha||"")+"? Se borra el registro y su PDF.")) return; try{ await rpBorrar(r); setReg([...rpReg.list]); setMsg(r.num+" borrada"); }catch(e){ setMsg("Error: "+(e.message||e)); } }}>🗑</button>}
+          </div>); })()}
+        </div>;
+  // dentro de Locales: solo el cuerpo (los filtros y el selector Estado / Inspecciones / Generadas son los de Locales)
+  if(enLocales) return tab==="generados"?GEN:CTL;
+  return <div className={"overlay"+(embed?" emb":"")} onClick={e=>{ if(!embed&&e.target===e.currentTarget) onClose(); }}>
+    <div className="modal rp" style={{maxWidth:820}}>
+      <div className="mhead"><div><h2>🧾 Inspecciones</h2><div style={{fontSize:12,opacity:.85}}>Una inspección por local, elemento y etapa (en tabiques, de los T que elijas), solo con la etapa al 100%</div></div>
+        <button className="x" onClick={onClose}>×</button></div>
+      <div className="mbody">
+        <div className="rp-tabs">{[["control","Control"],["generar","Generar"],["generados","Generadas ("+regF.length+")"]].map(([k,t])=>
+          <button key={k} className={tab===k?"on":""} onClick={()=>setTab(k)}>{t}</button>)}</div>
+        <div className="rp-row rp-fil">
+          <label><b>Sector</b><select value={fMod} onChange={e=>{ setFMod(e.target.value); setSel({}); }}><option value="">Todos</option>{MODS.map(m=><option key={m} value={m}>{mNom(m)}</option>)}</select></label>
+          <label><b>Planta</b><select value={fNiv} onChange={e=>{ setFNiv(e.target.value); setSel({}); }}><option value="">Todas</option>{NIVS.map(([c,n])=><option key={c} value={c}>{n}</option>)}</select></label>
+        </div>
+        {tab==="control" && CTL}
         {tab==="generar" && <div className="rp-sec">
           <div className="rp-row">
             <label><b>Etapa</b><select value={et} onChange={e=>{ setEt(e.target.value); setSel({}); }}>{V2_ETAPAS.map((e,i)=><option key={e} value={e}>{V2_ETQ[i]}</option>)}
@@ -3278,20 +3320,7 @@ function ReporteEtapaPanel({data,user,modulo,nivel,onClose,onPerfil,embed}){
               </React.Fragment>)}
             </div>)}
           </div>
-          <details className="rp-cfg"><summary>Datos del informe y firmas</summary>
-            <div className="rp-grid">
-              <label>Obra<input value={cfg.obra} onChange={e=>setC("obra",e.target.value)}/></label>
-              <label>Plan de acción<input value={cfg.plan} onChange={e=>setC("plan",e.target.value)}/></label>
-              <label>Registro solicitado (código)<input value={cfg.registro} placeholder="ej. OyS-INT-02-02" onChange={e=>setC("registro",e.target.value)}/></label>
-              <label>Asignado<input value={cfg.asignado} onChange={e=>setC("asignado",e.target.value)}/></label>
-              <label>Conformidad — Jefe de Obra<input value={cfg.jefe} disabled={user.rol!=="admin"} onChange={e=>setC("jefe",e.target.value)}/></label>
-              <label>Firma del Jefe de Obra (va en todos los informes)
-                <span style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap"}}>
-                  {cfg.jefeFirma?<img src={cfg.jefeFirma} alt="Firma" style={{height:54,background:"#fff",border:"1px solid var(--line)",borderRadius:8,padding:4}}/>:<span className="qc">Sin firma: sale la línea para firmar a mano</span>}
-                  {user.rol==="admin" && <label className="btn sm">{cfg.jefeFirma?"Cambiar firma":"Cargar firma"}<input type="file" accept="image/*" hidden onChange={e=>{ const f=e.target.files[0]; if(!f) return; const r=new FileReader(); r.onload=()=>setC("jefeFirma",r.result); r.readAsDataURL(f); }}/></label>}
-                  {user.rol==="admin" && cfg.jefeFirma && <button className="lnk" onClick={()=>setC("jefeFirma","")}>Quitar</button>}
-                </span></label>
-            </div></details>
+          {CFG}
           <div className="rp-firma">Firma como <b>{(perfil.titulo?perfil.titulo+" ":"")+(user.nombre||user.email)}</b>
             {perfil.firma ? <img src={perfil.firma} alt="firma"/> : <span className="rp-no">sin firma cargada</span>}
             <button className="lnk" onClick={onPerfil}>{perfil.firma?"Cambiar en Mi perfil":"Cargar firma en Mi perfil"}</button></div>
@@ -3301,16 +3330,7 @@ function ReporteEtapaPanel({data,user,modulo,nivel,onClose,onPerfil,embed}){
             <button className="btn primary" disabled={!elegidas.length||busy||!puede} onClick={generar}>{busy?"Generando…":"🧾 Generar "+(elegidas.length||"")+(elegidas.length===1?" inspección":" inspecciones")}</button>
           </div>
         </div>}
-        {tab==="generados" && <div className="rp-sec">
-          {!regF.length && <div className="cvacio">{reg.length?"No hay inspecciones generadas en ese sector y planta.":"Todavía no se generó ninguna inspección."}</div>}
-          {(()=>{ const sup=rpSuperadas(reg); return [...regF].sort((a,b)=>rpOrdenT(b)-rpOrdenT(a)).map(r=><div key={r.id} className="rp-it" style={sup.has(r.id)?{opacity:.75}:null}>
-            <span className="rp-n"><b>{r.num}</b>{sup.has(r.id)?<span className="insp-sup">Superada</span>:null} · Local {r.local} · {RP_ELNOM[r.elTipo]}{r.ts?" "+r.ts.join(", "):""} · {r.etapa}<br/><small>{r.archivo} · {r.hojas} hojas · {r.firmante} · {r.fecha}</small></span>
-            <button className="btn sm" onClick={()=>ver(r)}>👁 Ver</button>
-            {puede && <button className="btn sm" disabled={busy} onClick={()=>regenerar(r)} title="Rehacer el informe con los datos de hoy (mismo número)">↻ Regenerar</button>}
-            <button className="btn sm" onClick={()=>bajar(r)}>⬇ PDF</button>
-            {puede && <button className="btn sm" disabled={busy} title="Borrar esta inspección (registro y PDF)" onClick={async()=>{ if(!confirm("¿Borrar la inspección "+r.num+" del "+(r.fecha||"")+"? Se borra el registro y su PDF.")) return; try{ await rpBorrar(r); setReg([...rpReg.list]); setMsg(r.num+" borrada"); }catch(e){ setMsg("Error: "+(e.message||e)); } }}>🗑</button>}
-          </div>); })()}
-        </div>}
+        {tab==="generados" && GEN}
       </div></div></div>;
 }
 
@@ -3402,6 +3422,14 @@ function mapaEstado(local,tipo,et,fg){
   if(!hay) return null; if(!ps.length) return "na";
   const comp=ps.filter(x=>x.p===100).length;
   return comp===ps.length?"C":comp>0?"P":ps.some(x=>x.p>0||x.ini)?"I":"S"; }
+/* la tarjeta del local (la misma que la lista de la derecha): punto de estado, número, nombre, comentarios abiertos, % y barra */
+function mpTarjetaTd(l,fg,coms,onIr){ const f={...FILTRO_VACIO,...(fg||{})}, fAct=filtroActivo(f), p=fAct?pctLocalF(l,f):avancePct(l), nc=(coms||{})[l.local_id]||0, col=fAct?colorEstF(estadoLocalF(l,f)):colorLocal(l);
+  const t=<React.Fragment><span className="ps-dot" style={{background:col}}></span><span className="ps-num">{l.numero}</span><span className="ps-nom">{l.nombre||""}</span>
+    {nc?<span className="pscom" title={nc+" comentario"+(nc===1?"":"s")+" abierto"+(nc===1?"":"s")}>💬{nc}</span>:null}<b style={{color:colorPct(p)}}>{p}%</b>
+    <span className="ps-bar"><span style={{width:p+"%",background:colorPct(p)}}></span></span></React.Fragment>;
+  return <td className="mp-loc mp-card">{onIr?<button className="ps-item" onClick={()=>onIr(l)} title={"Abrir el local · avance "+(fAct?"de lo filtrado":"del local")+": "+p+"%"}>{t}</button>:<div className="ps-item">{t}</div>}</td>; }
+function comsAbiertosPorLocal(data,fg){ const m={}, pById={}; (data.locales||[]).forEach(l=>(l.partes||[]).forEach(p=>{ pById[p.parte_id]=p; })); const f={...FILTRO_VACIO,...(fg||{})};
+  (data.comentarios||[]).forEach(c=>{ if(c.parent_id||c.cerrado) return; if(!comEnFiltro(c,pById,f)) return; m[c.local_id]=(m[c.local_id]||0)+1; }); return m; }
 function MapaLocales({locs,fg,onIr,coms}){
   const [reg,setReg]=useState(rpReg.list||[]); useEffect(()=>{ let v=true; rpCargarReg().then(l=>{ if(v) setReg([...(l||[])]); }); return ()=>{ v=false; }; },[]);
   const insp=(l,t,et)=>reg.filter(r=>r.local_id===l.local_id&&r.etapa===et&&r.elTipo===t);
@@ -3414,12 +3442,8 @@ function MapaLocales({locs,fg,onIr,coms}){
   let sec=null; const cuerpo=[];
   const fAct=filtroActivo({...FILTRO_VACIO,...fg}), pct=l=>fAct?pctLocalF(l,{...FILTRO_VACIO,...fg}):avancePct(l);   // como en la lista de locales: el % de lo filtrado
   filas.forEach(f=>{ const k=modG(f.l.modulo)+"|"+f.l.nivel; if(k!==sec){ sec=k; cuerpo.push(<tr key={"s"+k} className="mp-sec"><td colSpan={cols.length+1}>{mNom(modG(f.l.modulo))} · {nNom(f.l.nivel)}</td></tr>); }
-    // la misma tarjeta que la lista de la derecha (punto de estado, número, nombre, comentarios, % y barra), más ancha
-    { const l=f.l, p=pct(l), nc=(coms||{})[l.local_id]||0, col=fAct?colorEstF(estadoLocalF(l,{...FILTRO_VACIO,...fg})):colorLocal(l);
-      const tarjeta=<React.Fragment><span className="ps-dot" style={{background:col}}></span><span className="ps-num">{l.numero}</span><span className="ps-nom">{l.nombre||""}</span>
-        {nc?<span className="pscom" title={nc+" comentario"+(nc===1?"":"s")+" abierto"+(nc===1?"":"s")}>💬{nc}</span>:null}<b style={{color:colorPct(p)}}>{p}%</b>
-        <span className="ps-bar"><span style={{width:p+"%",background:colorPct(p)}}></span></span></React.Fragment>;
-    cuerpo.push(<tr key={l.local_id} className={"mp-fila"+(onIr?" ir":"")} onClick={onIr?(e=>{ if(!e.target.closest("button")) onIr(l); }):undefined}><td className="mp-loc mp-card">{onIr?<button className="ps-item" onClick={()=>onIr(l)} title={"Abrir el local · avance "+(fAct?"de lo filtrado":"del local")+": "+p+"%"}>{tarjeta}</button>:<div className="ps-item">{tarjeta}</div>}</td>
+    { const l=f.l;
+    cuerpo.push(<tr key={l.local_id} className={"mp-fila"+(onIr?" ir":"")} onClick={onIr?(e=>{ if(!e.target.closest("button")) onIr(l); }):undefined}>{mpTarjetaTd(l,fg,coms,onIr)}
       {f.v.map((x,i)=><td key={i} className={"mp-c"+(x?" mp-"+x:"")+(i>0&&cols[i].t!==cols[i-1].t?" mp-sep":"")} title={x?ELEM_NOM[cols[i].t]+" · Etapa "+cols[i].n+": "+MAPA_EST[x].t+(insp(f.l,cols[i].t,cols[i].et).length?" · con inspección":""):""}>{x?<i className={"mpd mp-"+x}/>:""}{(()=>{ const g=insp(f.l,cols[i].t,cols[i].et); return g.length?<span className="mp-insp" title={"Inspección generada: "+g.map(r=>r.num+" ("+r.fecha+")").join(", ")}/>:null; })()}</td>)}</tr>); } });
   return <div className="mp">
     <div className="mp-ley">{["S","I","P","C","na"].map(k=><span key={k}><i className={"mpd mp-"+k}/> {MAPA_EST[k].t}{tot[k]?<small> ({tot[k]})</small>:null}</span>)}<span><span className="mp-insp"/> Inspección generada</span></div>
@@ -3436,7 +3460,7 @@ function DocsCentro({user,onClose}){ const ref=useRef(null); const cb=useRef(onC
 /* vista principal en compu: sin local abierto (o con el botón Mapa), el panel del medio muestra el mapa por local.
    Tiene sus propios filtros, iguales a los de arriba, pero se pueden dejar todos sin marcar: sin sector = todos, sin planta = todas,
    sin elemento ni etapa = todas las columnas. Lo elegido se recuerda en este equipo. */
-function MapaObra({data,modulo,nivel,opc,onIr}){
+function MapaObra({data,modulo,nivel,opc,onIr,user,onPerfil}){
   useAdj("__mapa__");
   const leer=()=>{ try{ const v=JSON.parse(localStorage.getItem("av_mapa_f")||"null"); if(v&&Array.isArray(v.mods)) return v; }catch(e){} return {mods:[modG(modulo)],nivs:[nivel],elementos:[],etapas:[],rubros:[]}; };
   const [F,setF0]=useState(leer);
@@ -3446,10 +3470,15 @@ function MapaObra({data,modulo,nivel,opc,onIr}){
   const fg={elementos:F.elementos,etapas:F.etapas,rubros:F.rubros};
   const locs=useMemo(()=>(data.locales||[]).filter(l=>(!F.mods.length||F.mods.indexOf(modG(l.modulo))>=0)&&(!F.nivs.length||F.nivs.indexOf(l.nivel)>=0)),[data,F.mods,F.nivs]);
   const hay=F.mods.length||F.nivs.length||F.elementos.length||F.etapas.length||F.rubros.length;
-  const coms=useMemo(()=>{ const m={}, pById={}; (data.locales||[]).forEach(l=>(l.partes||[]).forEach(p=>{ pById[p.parte_id]=p; })); const f={...FILTRO_VACIO,...fg};
-    (data.comentarios||[]).forEach(c=>{ if(c.parent_id||c.cerrado) return; if(!comEnFiltro(c,pById,f)) return; m[c.local_id]=(m[c.local_id]||0)+1; }); return m; },[data,F.elementos,F.etapas,F.rubros]);
+  const coms=useMemo(()=>comsAbiertosPorLocal(data,fg),[data,F.elementos,F.etapas,F.rubros]);
+  // Locales e Inspecciones son la misma tabla: Estado (cómo va cada etapa) o Inspecciones (generadas, listas para generar); y las Generadas en lista
+  const puedeI=!!user&&(user.rol==="admin"||user.rol==="editor");
+  const [ver,setVer0]=useState(()=>{ try{ return localStorage.getItem("av_mapa_ver")||"estado"; }catch(e){ return "estado"; } });
+  const setVer=v=>{ setVer0(v); try{ localStorage.setItem("av_mapa_ver",v); }catch(e){} };
+  useEffect(()=>{ window.__mapaVer=setVer; return ()=>{ if(window.__mapaVer===setVer) window.__mapaVer=null; }; });
+  const verI=puedeI?ver:"estado";
   return <div className="lv-embed"><div className="mpanel">
-    <div className="mp-tit">Locales <span>{locs.length}</span></div>
+    <div className="mp-tit">Locales <span>{locs.length}</span>{puedeI && <span className="mp-ver">{[["estado","Estado"],["insp","Inspecciones"],["gen","Generadas"]].map(([k,t])=><button key={k} className={verI===k?"on":""} onClick={()=>setVer(k)} title={k==="estado"?"Cómo va cada elemento y etapa":k==="insp"?"Inspecciones generadas y listas para generar (tocá las listas para elegirlas)":"Lista de las inspecciones generadas"}>{t}</button>)}</span>}</div>
     <div className="mpf">
       <span className="mpf-g"><span className="mpf-l">Sector</span>{MODS.map(m=><button key={m} className={F.mods.indexOf(m)>=0?"on":""} onClick={()=>tog("mods",m)}>{mLbl(m)}</button>)}</span>
       <span className="mpf-g"><span className="mpf-l">Planta</span>{nivs.map(([c,n])=><button key={c} className={F.nivs.indexOf(c)>=0?"on":""} title={n} onClick={()=>tog("nivs",c)}>{c}</button>)}</span>
@@ -3458,7 +3487,8 @@ function MapaObra({data,modulo,nivel,opc,onIr}){
       {opc && <MultiFiltro label="Rubro" opciones={opc.rubros} valor={F.rubros} onChange={v=>setF(f=>({...f,rubros:v}))} grupos={grupoRubro}/>}
       <button className="mpf-x" disabled={!hay} title={hay?"Ver todo (sin ningún filtro)":"Se ve todo"} onClick={()=>setF(()=>({mods:[],nivs:[],elementos:[],etapas:[],rubros:[]}))}>Ver todo</button>
     </div>
-    <MapaLocales locs={locs} fg={fg} onIr={onIr} coms={coms}/></div></div>; }
+    {verI==="estado" ? <MapaLocales locs={locs} fg={fg} onIr={onIr} coms={coms}/>
+      : <ReporteEtapaPanel enLocales tabExt={verI==="gen"?"generados":"control"} locsExt={locs} fgExt={fg} comsExt={coms} onIr={onIr} data={data} user={user} onPerfil={onPerfil} onClose={()=>setVer("estado")}/>}</div></div>; }
 function InformeAvancePanel({data,user,modulo,nivel,filtro,opc,onClose,onIr,embed}){
   useAdj("__informe__");
   const [vista,setVista]=useState(()=>{ try{ return localStorage.getItem("av_ia_vista")||"resumen"; }catch(e){ return "resumen"; } });
@@ -7596,6 +7626,9 @@ function App(){
     const v=JSON.stringify({email:user.email,t:Date.now(),modulo,nivel,mode,filtroG,local:sel&&sel.local_id||null,coms:comsOpen||false,informe:!!reporteOpen,insp:!!repEtapaOpen});
     try{ sessionStorage.setItem("av_estado",v); }catch(x){} store.set("av_estado",v);
   },[user,data,modulo,nivel,mode,filtroG,sel&&sel.local_id,comsOpen,reporteOpen,repEtapaOpen]);
+  // compu: Inspecciones ahora está dentro de Locales (selector Estado / Inspecciones / Generadas); lo que pida abrir Inspecciones va ahí
+  const insEnLoc=MATRIZ_V2&&ancho3&&!calib&&repEtapaOpen;
+  useEffect(()=>{ if(!insEnLoc) return; try{ localStorage.setItem("av_mapa_ver","insp"); }catch(e){} if(window.__mapaVer) window.__mapaVer("insp"); setRepEtapaOpen(false); },[insEnLoc]);
   if(ONLINE && booting && !user) return <div className="loading">Cargando…</div>;
   if(!user) return <Login onLogin={login} error={error} loading={loading}/>;
   if(loading||!data) return <div className="loading">Cargando…</div>;
@@ -7671,7 +7704,7 @@ function App(){
         {cOK && <button className={cAct(null)?"on":""} onClick={verMapa} title="Locales: estado y avance de cada local (cierra el local abierto)"><Ico n="mapa" s={18}/><span className="ibt">Locales</span></button>}
         <button className={cAct("resumen")?"on":""} onClick={()=>cOK?centro("resumen"):setReporteOpen(true)} title="Resumen de avance"><Ico n="avance" s={18}/><span className="ibt">Resumen</span></button>
         <button className={"conbadge"+(cAct("coms")?" on":"")} onClick={()=>abrirComs()} title="Todos los comentarios de la obra"><Ico n="comentarios" s={18}/><span className="ibt">Comentarios</span>{badgeComs}</button>
-        {(user.rol==="admin"||user.rol==="editor") && <button className={cAct("insp")?"on":""} onClick={()=>cOK?centro("insp"):setRepEtapaOpen(true)} title="Inspecciones"><Ico n="inspecciones" s={18}/><span className="ibt">Inspecciones</span></button>}
+        {!cOK && (user.rol==="admin"||user.rol==="editor") && <button onClick={()=>setRepEtapaOpen(true)} title="Inspecciones"><Ico n="inspecciones" s={18}/><span className="ibt">Inspecciones</span></button>}
         <button className={cAct("docs")?"on":""} onClick={()=>cOK?centro("docs"):v2Biblioteca({user})} title="Documentos"><Ico n="documentos" s={18}/><span className="ibt">Documentos</span></button></React.Fragment>;
   const renderLocal=emb=>{ if(!sel) return null; const loc=data.locales.find(l=>l.local_id===sel.local_id); if(!loc) return null;
       // rev20: vecinos = locales del mismo módulo y planta, ordenados por número
@@ -7993,9 +8026,8 @@ function App(){
           {s3 && (sel?renderLocal(true)
             : cOK&&reporteOpen ? <InformeAvancePanel embed data={data} user={user} modulo={modulo} nivel={nivel} filtro={filtroG} opc={opcFiltro} onClose={()=>setReporteOpen(false)}/>
             : cOK&&comsOpen ? <ComentariosObraPanel embed data={data} user={user} visto={comsVistoPanel} inicial={comsOpen===true?null:comsOpen} onClose={()=>setComsOpen(false)} onIr={(l,pid)=>{ if(l.modulo!==modulo||l.nivel!==nivel) cambiarArea(l.modulo,l.nivel); irLocal(l,pid); }}/>
-            : cOK&&repEtapaOpen ? <ReporteEtapaPanel embed data={data} user={user} modulo={modulo} nivel={nivel} onClose={()=>setRepEtapaOpen(false)} onPerfil={()=>setPerfilOpen(true)}/>
             : cOK&&docsOpen ? <DocsCentro user={user} onClose={()=>setDocsOpen(false)}/>
-            : <MapaObra data={data} modulo={modulo} nivel={nivel} opc={opcFiltro} onIr={l=>{ if(l.modulo!==modulo||l.nivel!==nivel) cambiarArea(l.modulo,l.nivel); irLocal(l); }}/>)}
+            : <MapaObra data={data} user={user} onPerfil={()=>setPerfilOpen(true)} modulo={modulo} nivel={nivel} opc={opcFiltro} onIr={l=>{ if(l.modulo!==modulo||l.nivel!==nivel) cambiarArea(l.modulo,l.nivel); irLocal(l); }}/>)}
           {s3 && !mapaVis && <div className="s3-div lista" title="Arrastrá para cambiar el ancho (doble clic: volver al original)" onPointerDown={e=>s3Arrastrar("lista",e)} onDoubleClick={()=>s3Reset("lista")}><span/></div>}
           {calib && AV && <div className="calpanel">{(()=>{ const l=(data.locales||[]).find(x=>x.local_id===calibSel);
               const tabs=l?((borrador&&borrador.local_id===l.local_id)?borrador.partes:l.partes).filter(p=>p.tipo==="TABIQUE").sort((a,b)=>(+a.indice||0)-(+b.indice||0)):[];
