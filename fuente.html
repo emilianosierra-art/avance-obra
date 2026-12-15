@@ -2298,14 +2298,14 @@ function fusionarFases(orig, neu, srv){
   const mismaEstructura=Object.keys(iN).length===Object.keys(iS).length&&Object.keys(iN).every(id=>iS[id]);
   if(!mismaEstructura&&tocados.every(id=>iS[id])){ const base=JSON.parse(JSON.stringify(srv)), iB=idx(base);
     tocados.forEach(id=>{ const n=iB[id]; Object.keys(campos(n)).forEach(k=>{ delete n[k]; }); Object.assign(n,JSON.parse(JSON.stringify(campos(iN[id])))); });
-    base.forEach(f=>(f.grupos||[]).forEach(g=>(g.tareas||[]).forEach(t=>{ if((t.subtareas||[]).length&&typeof v2rollup==="function") t.estado=v2rollup(t.subtareas.map(x=>x.estado||"Sin realizar")); })));
+    base.forEach(f=>(f.grupos||[]).forEach(g=>(g.tareas||[]).forEach(t=>{ if((t.subtareas||[]).some(x=>tocados.indexOf(x.id)>=0)&&typeof v2rollup==="function") t.estado=v2rollup(t.subtareas.map(x=>x.estado||"Sin realizar")); })));   // solo los grupos donde cambió algo
     return base; }
   const out=JSON.parse(JSON.stringify(neu||[]));
   const pasar=n=>{ if(!n||!n.id) return; const o=iO[n.id], sv=iS[n.id]; if(!o||!sv) return;
     if(JSON.stringify(campos(n))!==JSON.stringify(campos(o))) return;   // lo cambió esta persona: queda lo suyo
     Object.keys(campos(n)).forEach(k=>{ delete n[k]; }); Object.assign(n,JSON.parse(JSON.stringify(campos(sv)))); };
-  out.forEach(f=>{ pasar(f); (f.grupos||[]).forEach(g=>(g.tareas||[]).forEach(t=>{ pasar(t); (t.subtareas||[]).forEach(pasar);
-    if((t.subtareas||[]).length&&typeof v2rollup==="function") t.estado=v2rollup(t.subtareas.map(x=>x.estado||"Sin realizar")); })); });   // el estado del grupo vuelve a salir de sus ítems
+  out.forEach(f=>{ pasar(f); (f.grupos||[]).forEach(g=>(g.tareas||[]).forEach(t=>{ pasar(t); const antes=JSON.stringify((t.subtareas||[]).map(x=>x.estado)); (t.subtareas||[]).forEach(pasar);
+    if(JSON.stringify((t.subtareas||[]).map(x=>x.estado))!==antes&&typeof v2rollup==="function") t.estado=v2rollup(t.subtareas.map(x=>x.estado||"Sin realizar")); })); });   // si entraron ítems de la app, el estado del grupo vuelve a salir de sus ítems
   return out; }
 function diffFases(orig, neu, parte_id){
   const out=[];
