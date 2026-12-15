@@ -2780,7 +2780,10 @@ async function rpPlanos(data,local,el){
 }
 async function rpLogo(n){ try{ const r=await fetch(n); if(!r.ok) return null; return new Uint8Array(await r.arrayBuffer()); }catch(e){ return null; } }
 /* archivo de un adjunto: data URL (subido en el navegador) o ruta publicada (ensayos de fábrica) */
-async function rpLeer(u){ if(/^data:/.test(u)) return rpBytes(u); const r=await fetch(u); if(!r.ok) throw new Error("HTTP "+r.status); return new Uint8Array(await r.arrayBuffer()); }
+async function rpLeer(u){ if(/^data:/.test(u)) return rpBytes(u); let r=await fetch(u);
+  // enlace firmado vencido (la app quedó abierta más de 12 h): se pide uno nuevo y se reintenta, así el anexo entra igual en el informe
+  if(!r.ok&&[400,401,403].indexOf(r.status)>=0&&window.__refirmar){ const n=await window.__refirmar(u); if(n) r=await fetch(n); }
+  if(!r.ok) throw new Error("HTTP "+r.status); return new Uint8Array(await r.arrayBuffer()); }
 // en la app real la dirección es un enlace firmado (".../archivo.pdf?token=…"): el tipo se mira sin el "?…" y también por el nombre del archivo
 const rpExt=d=>{ const u=String(d.url||"").split(/[?#]/)[0]; return (u.match(/\.(\w+)$/)||String(d.name||"").match(/\.(\w+)$/)||[])[1]||""; };
 const rpEsPdf=d=>/^data:application\/pdf/.test(d.url)||/^pdf$/i.test(rpExt(d));
