@@ -1684,10 +1684,17 @@ async function apiPost(payload){
       if(v===true||v==="true"){ try{ localStorage.setItem("av_matriz_v2","1"); }catch(e){}
         return {ok:false,error:"La obra pasó a la matriz nueva. Recargá la página (F5) y volvé a cargarlo: esto no se guardó."}; } }
     if(payload.action==='guardar'){
+      // si viene lo que había al abrir (orig), se guarda solo lo que esta persona cambió sobre lo que hay HOY en la app:
+      // así una pantalla abierta desde hace horas no pisa lo que otros cargaron mientras tanto
+      if(payload.orig&&(payload.partes||[]).length){ const ids=payload.partes.map(p=>p.parte_id);
+        const q=await sb.from('av_partes').select('parte_id,fases').in('parte_id',ids); if(q.error) throw q.error;
+        const srv={}; (q.data||[]).forEach(r=>{ srv[r.parte_id]=r.fases; });
+        payload.partes=payload.partes.map(p=>{ const o=payload.orig[p.parte_id], sv=srv[p.parte_id]; if(!o||!sv||!p.fases) return p; return {...p,fases:fusionarFases(o,p.fases,sv)}; });
+        payload.fusion=payload.partes; }
       const {error}=await sb.rpc('av_guardar_local',{
         p_local_id:payload.local_id, p_local_pos:payload.local_pos||null,
         p_partes:payload.partes||[], p_borrar:payload.borrar||[], p_cambios:payload.cambios||[]});
-      if(error) throw error; return {ok:true};
+      if(error) throw error; return {ok:true,partes:payload.fusion||null};
     }
     if(payload.action==='matriz'){
       const {error}=await sb.rpc('av_aplicar_matriz',{
@@ -2280,6 +2287,26 @@ function useAdj(local_id){
   window.addEventListener("scroll",ocultar,true); })();
 
 /* diff de fases para auditoría (qué tarea/subtarea/hito cambió) */
+/* fusión al guardar: parte de lo que tiene la pantalla (neu); lo que esta persona NO tocó (igual a lo que había al abrir, orig)
+   se toma de lo que hay hoy en la app (srv). Lo que sí tocó queda como lo dejó. Se compara cada fase, tarea y subtarea por su id. */
+function fusionarFases(orig, neu, srv){
+  const idx=fs=>{ const m={}; (fs||[]).forEach(f=>{ if(f.id) m[f.id]=f; (f.grupos||[]).forEach(g=>(g.tareas||[]).forEach(t=>{ if(t.id) m[t.id]=t; (t.subtareas||[]).forEach(x=>{ if(x.id) m[x.id]=x; }); })); }); return m; };
+  const campos=n=>{ const o={}; Object.keys(n).forEach(k=>{ if(k!=="grupos"&&k!=="tareas"&&k!=="subtareas") o[k]=n[k]; }); return o; };
+  const iO=idx(orig), iS=idx(srv), iN=idx(neu);
+  // si mientras tanto cambió la estructura en la app (ítems agregados o quitados), se parte de lo de la app y se le aplica solo lo que tocó esta persona
+  const tocados=Object.keys(iN).filter(id=>iO[id]&&JSON.stringify(campos(iN[id]))!==JSON.stringify(campos(iO[id])));
+  const mismaEstructura=Object.keys(iN).length===Object.keys(iS).length&&Object.keys(iN).every(id=>iS[id]);
+  if(!mismaEstructura&&tocados.every(id=>iS[id])){ const base=JSON.parse(JSON.stringify(srv)), iB=idx(base);
+    tocados.forEach(id=>{ const n=iB[id]; Object.keys(campos(n)).forEach(k=>{ delete n[k]; }); Object.assign(n,JSON.parse(JSON.stringify(campos(iN[id])))); });
+    base.forEach(f=>(f.grupos||[]).forEach(g=>(g.tareas||[]).forEach(t=>{ if((t.subtareas||[]).length&&typeof v2rollup==="function") t.estado=v2rollup(t.subtareas.map(x=>x.estado||"Sin realizar")); })));
+    return base; }
+  const out=JSON.parse(JSON.stringify(neu||[]));
+  const pasar=n=>{ if(!n||!n.id) return; const o=iO[n.id], sv=iS[n.id]; if(!o||!sv) return;
+    if(JSON.stringify(campos(n))!==JSON.stringify(campos(o))) return;   // lo cambió esta persona: queda lo suyo
+    Object.keys(campos(n)).forEach(k=>{ delete n[k]; }); Object.assign(n,JSON.parse(JSON.stringify(campos(sv)))); };
+  out.forEach(f=>{ pasar(f); (f.grupos||[]).forEach(g=>(g.tareas||[]).forEach(t=>{ pasar(t); (t.subtareas||[]).forEach(pasar);
+    if((t.subtareas||[]).length&&typeof v2rollup==="function") t.estado=v2rollup(t.subtareas.map(x=>x.estado||"Sin realizar")); })); });   // el estado del grupo vuelve a salir de sus ítems
+  return out; }
 function diffFases(orig, neu, parte_id){
   const out=[];
   (neu||[]).forEach(f=>{
@@ -6066,10 +6093,14 @@ function LocalDetail({local,data,user,onClose,onSaved,initialParte,foco,vecinos,
         if(comCambio) cambios.push({tipo:'comentario',parte_id:pt.parte_id,item:'(elemento)',campo:'comentario general',anterior:(orig&&orig.comentarios)||'',nuevo:pt.comentarios||''});
       }
     });
+    const orig={}; partes.forEach(p=>{ const o=local.partes.find(x=>x.parte_id===p.parte_id); if(o&&o.fases) orig[p.parte_id]=o.fases; });   // lo que había al abrir: se guarda solo lo que cambiaste
     const res=await apiPost({action:"guardar",email:user.email,local_id:local.local_id,
-                             partes,borrar,cambios});
+                             partes,borrar,cambios,orig});
     setSaving(false);
-    if(res.ok){ await aplicarFotos(); setMsg("Guardado ✓"); setDirty(false); onSaved(draft); }
+    if(res.ok){ await aplicarFotos(); setMsg("Guardado ✓"); setDirty(false);
+      // con lo que otros cargaron mientras tenías el local abierto (queda a la vista)
+      const d2=res.partes?{...draft,partes:draft.partes.map(p=>{ const m=res.partes.find(x=>x.parte_id===p.parte_id); return m?{...p,fases:m.fases}:p; })}:draft;
+      if(d2!==draft) setDraft(d2); onSaved(d2); }
     else setMsg("Error: "+errorGuardado(res.error));
     return res;
   }
@@ -6802,8 +6833,9 @@ function FiltrosPanel({data,user,modulo:m0,nivel:n0,onClose,onAbrirLocal,onGuard
           plano_x:pt.plano_x,plano_y:pt.plano_y,comentarios:pt.comentarios||"",fases:pt.fases});
         nuevas[pid]=pt.fases; });
       if(!partes.length){ porLocal[lid].forEach(pid=>guardados.push(pid)); continue; }
-      const res=await apiPost({action:"guardar",email:user.email,local_id:lid,partes,borrar:[],cambios});
-      if(res.ok){ ok+=partes.length; onGuardado(lid,nuevas); porLocal[lid].forEach(pid=>guardados.push(pid)); }
+      const orig={}; partes.forEach(p=>{ const o=l.partes.find(x=>x.parte_id===p.parte_id); if(o&&o.fases) orig[p.parte_id]=o.fases; });
+      const res=await apiPost({action:"guardar",email:user.email,local_id:lid,partes,borrar:[],cambios,orig});
+      if(res.ok){ ok+=partes.length; if(res.partes) res.partes.forEach(p=>{ nuevas[p.parte_id]=p.fases; }); onGuardado(lid,nuevas); porLocal[lid].forEach(pid=>guardados.push(pid)); }
       else err.push(l.numero+": "+errorGuardado(res.error));
     }
     // los que se guardaron salen de pendientes; los que fallaron quedan en amarillo para reintentar
