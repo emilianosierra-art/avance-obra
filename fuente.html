@@ -4628,9 +4628,9 @@ function cdFilas(G,D){ const O=cdOrden(G,D), out=[];
 /* ---------- dibujo del local (SVG en metros del Atlas) ---------- */
 let cdSvgN=0;
 /* dónde va la letra de una escuadra (al lado del símbolo, del lado del local) */
-function cdEsqLetra(e,prot){ if(!e||!e.d1) return null; const d1=e.d1, d2=e.d2, sg=e.conv?1:-1, A=prot?.34:.24, off=.07;
-  const c0=[e.p[0]+sg*(d1[0]+d2[0])*off,e.p[1]+sg*(d1[1]+d2[1])*off], P=(a,b)=>[c0[0]+d1[0]*a+d2[0]*b,c0[1]+d1[1]*a+d2[1]*b], m=[(d1[0]+d2[0]),(d1[1]+d2[1])];
-  return sg>0?P(A*1.25,-0.04):[c0[0]-m[0]*A*.95-d2[0]*A*.3,c0[1]-m[1]*A*.95-d2[1]*A*.3]; }
+function cdEsqLetra(e,prot,k){ if(!e||!e.d1) return null; const d1=e.d1, d2=e.d2, sg=e.conv?1:-1, off=.07, q=cdEsqCuad(prot,k);
+  const c0=[e.p[0]+sg*(d1[0]+d2[0])*off,e.p[1]+sg*(d1[1]+d2[1])*off]; return [c0[0]+(d1[0]+d2[0])*q/2,c0[1]+(d1[1]+d2[1])*q/2]; }   // la letra va dentro del cuadradito del ángulo
+const cdEsqCuad=(prot,k)=>Math.max(prot?.09:.06,(k||0)*(prot?15:18));   // lado del cuadradito del ángulo (en metros): entra la letra
 function cdSvg(G,D,o){ o=o||{}; const O=cdOrden(G,D), [x0,y0,x1,y1]=G.bb, m=o.margen!=null?o.margen:1.1;
   const vb=o.vb||[x0-m,y0-m,x1-x0+2*m,y1-y0+2*m]; const k=o.k||Math.max(vb[2],vb[3])/700;   // metros por pixel (para el tamaño de letras y trazos)
   const fs=z=>(z*k).toFixed(4), sw=z=>(z*k).toFixed(4); let h='';
@@ -4665,7 +4665,7 @@ function cdSvg(G,D,o){ o=o||{}; const O=cdOrden(G,D), [x0,y0,x1,y1]=G.bb, m=o.ma
     h+=`<circle cx="${tp[0].toFixed(3)}" cy="${tp[1].toFixed(3)}" r="${rc.toFixed(4)}" fill="#fff" stroke="#15a34a" stroke-width="${sw(1.6)}"/>`;
     h+=`<text x="${tp[0].toFixed(3)}" y="${tp[1].toFixed(3)}" font-size="${fs(fz)}" fill="#15803d" font-weight="800" text-anchor="middle" dominant-baseline="central" font-family="Segoe UI,Arial,sans-serif">T${T}</text>`; });
   // letras de las escuadras (se dibujan más abajo; acá solo se anota dónde van)
-  O.esq.forEach(c=>{ if(o.prot&&!O.medida(c)) return; const lp=cdEsqLetra(O.esqP(c),o.prot); if(lp) refs.push({p:lp,r:px(8)}); });
+  O.esq.forEach(c=>{ if(o.prot&&!O.medida(c)) return; const lp=cdEsqLetra(O.esqP(c),o.prot,k); if(lp) refs.push({p:lp,r:px(9)}); });
   // puntos de control: línea, puntas y nombres
   const conMed=[];
   O.lista.forEach(it=>{ const pc=it.pc, foco=o.foco===pc.id, e=cdPcEst(D,it), col=e==='APROBADO'?'#15a34a':e==='RECHAZADO'?'#e11d48':'#2563eb';
@@ -4687,7 +4687,7 @@ function cdSvg(G,D,o){ o=o||{}; const O=cdOrden(G,D), [x0,y0,x1,y1]=G.bb, m=o.ma
     const m=[M.mid[0]+M.ux*t,M.mid[1]+M.uy*t]; refs.push({p:m,r:Math.min(hw,px(14))}); h+=txt(m[0],m[1],10,M.col,M.tx0,ang); });
   // escuadras: todas a la vista; con letra solo las medidas
   O.esq.forEach(c=>{ const e=O.esqP(c), Lt=O.letra(c), foco=o.foco==='e'+c; if(o.prot&&!O.medida(c)) return;
-    if(!e.d1) return; const d1=e.d1, d2=e.d2, sg=e.conv?1:-1, A=o.prot?.34:.24, q=o.prot?.09:.06, off=.07, col='#db2777';
+    if(!e.d1) return; const d1=e.d1, d2=e.d2, sg=e.conv?1:-1, A=o.prot?.34:.24, q=cdEsqCuad(o.prot,px(1)), off=.07, col='#db2777';
     // el símbolo va un toque separado de las paredes, del lado del local, con los brazos a lo largo de las dos paredes que marca
     const c0=[e.p[0]+sg*(d1[0]+d2[0])*off,e.p[1]+sg*(d1[1]+d2[1])*off];
     const P=(a,b)=>[c0[0]+d1[0]*a+d2[0]*b,c0[1]+d1[1]*a+d2[1]*b], f=v=>v[0].toFixed(3)+','+v[1].toFixed(3);
@@ -4695,10 +4695,10 @@ function cdSvg(G,D,o){ o=o||{}; const O=cdOrden(G,D), [x0,y0,x1,y1]=G.bb, m=o.ma
     if(foco) h+=`<circle cx="${e.p[0]}" cy="${e.p[1]}" r=".34" fill="rgba(219,39,119,.14)"/>`;
     h+=`<path d="M${f(P(A,0))}L${f(P(0,0))}L${f(P(0,A))}M${f(P(q,0))}L${f(P(q,q))}L${f(P(0,q))}" fill="none" stroke="${col}" stroke-width="${sw(foco?2.6:1.8)}" stroke-linecap="round" stroke-linejoin="round"/>`;
     // tilde o cruz: del lado del local, al lado del símbolo
-    const m=[(d1[0]+d2[0]),(d1[1]+d2[1])], mc=sg>0?P(A*.62,A*.62):[c0[0]-m[0]*A*.45,c0[1]-m[1]*A*.45], k=A/.42;
+    const m=[(d1[0]+d2[0]),(d1[1]+d2[1])], mc=sg>0?P(Math.max(A*.62,q+A*.3),Math.max(A*.62,q+A*.3)):[c0[0]-m[0]*A*.45,c0[1]-m[1]*A*.45], k=A/.42;
     if(est==='APROBADO') h+=`<path d="M${f([mc[0]-.13*k,mc[1]])}L${f([mc[0]-.04*k,mc[1]+.09*k])}L${f([mc[0]+.14*k,mc[1]-.12*k])}" fill="none" stroke="#15a34a" stroke-width="${sw(2.4)}" stroke-linecap="round" stroke-linejoin="round"/>`;
     else if(est==='RECHAZADO') h+=`<path d="M${f([mc[0]-.1*k,mc[1]-.1*k])}L${f([mc[0]+.1*k,mc[1]+.1*k])}M${f([mc[0]+.1*k,mc[1]-.1*k])}L${f([mc[0]-.1*k,mc[1]+.1*k])}" fill="none" stroke="#e11d48" stroke-width="${sw(2.4)}" stroke-linecap="round"/>`;
-    const lp=cdEsqLetra(e,o.prot); h+=txt(lp[0],lp[1],12,col,Lt); });
+    const lp=cdEsqLetra(e,o.prot,px(1)); h+=txt(lp[0],lp[1],o.prot?11:13,col,Lt); });
   if(o.prev&&o.prev.tipo==='esq'){ const c=o.prev; h+=`<circle cx="${c.p[0]}" cy="${c.p[1]}" r=".16" fill="#e8892c" opacity=".55"/>`; }
   else if(o.prev){ const c=o.prev; if(c.tipo==='piso') h+=`<circle cx="${c.p[0]}" cy="${c.p[1]}" r=".12" fill="#e8892c" opacity=".8"/>`; else h+=`<line x1="${c.p[0]}" y1="${c.p[1]}" x2="${c.q[0]}" y2="${c.q[1]}" stroke="#e8892c" stroke-width="${sw(2)}"/>`; }
   return {vb,html:h}; }
