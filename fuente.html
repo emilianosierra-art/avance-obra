@@ -4647,11 +4647,21 @@ function cdSvg(G,D,o){ o=o||{}; const O=cdOrden(G,D), [x0,y0,x1,y1]=G.bb, m=o.ma
   G.tab.forEach(t=>{ if(t.oc) return; h+=`<line x1="${t.a[0]}" y1="${t.a[1]}" x2="${t.b[0]}" y2="${t.b[1]}" stroke="#15a34a" stroke-width="${sw(o.prot?3:4)}" stroke-linecap="round" opacity="${o.prot?.75:.6}"/>`; });
   /* referencias escritas en el plano (números de tabique, nombres de PC, letras de escuadra, medidas): las medidas de los PC las esquivan */
   const px=v=>v*k, refs=[];
+  // dónde van los puntos de control, sus nombres y las escuadras (los números de tabique los esquivan)
+  const fN=o.prot?10:12, ofN=px(fN*1.3), obst=[];
+  O.lista.forEach(it=>{ const pc=it.pc; if(o.soloPc&&o.soloPc.indexOf(pc.id)<0) return; if(pc.tipo==='piso'||!pc.q) return; const L=Math.hypot(pc.q[0]-pc.p[0],pc.q[1]-pc.p[1])||1, ux=(pc.q[0]-pc.p[0])/L, uy=(pc.q[1]-pc.p[1])/L;
+    obst.push({p:pc.p,r:.09},{p:[pc.p[0]-ux*ofN,pc.p[1]-uy*ofN],r:px(fN*1.2)}); if(it.pp) obst.push({p:pc.q,r:.07},{p:[pc.q[0]+ux*ofN,pc.q[1]+uy*ofN],r:px(fN*1.2)}); });
+  O.esq.forEach(c=>{ if(o.prot&&!O.medida(c)) return; const e=O.esqP(c); if(e&&e.p) obst.push({p:e.p,r:o.prot?.2:.15}); });
   const porT={}; G.tab.forEach(t=>{ if(t.T!=null) (porT[t.T]=porT[t.T]||[]).push(t); });
   Object.keys(porT).forEach(T=>{ const ss=porT[T]; let sx=0,sy=0,tot=0,lg=ss[0]; ss.forEach(t=>{ sx+=t.L*(t.a[0]+t.b[0])/2; sy+=t.L*(t.a[1]+t.b[1])/2; tot+=t.L; if(t.L>lg.L) lg=t; });
-    let c=[sx/tot,sy/tot], bd=1e9, cp=c; ss.forEach(t=>{ const r=cdDSeg(c[0],c[1],t.a,t.b); if(r.d<bd){ bd=r.d; cp=[t.a[0]+(t.b[0]-t.a[0])*r.t,t.a[1]+(t.b[1]-t.a[1])*r.t]; lg=t; } });
-    // el número va sobre la línea verde, dentro de un círculo que la corta
-    const tp=cp, fz=o.prot?10:12, rc=px(fz*1.05); refs.push({p:tp,r:rc});
+    const c=[sx/tot,sy/tot], fz=o.prot?10:12, rc=px(fz*1.05);
+    /* el número va sobre la línea verde, dentro de un círculo que la corta: lo más cerca posible del medio del tabique,
+       pero corrido a lo largo de la línea si ahí hay un punto de control, su nombre o una escuadra (si no, queda tapado) */
+    const libre=q=>!obst.some(b=>Math.hypot(b.p[0]-q[0],b.p[1]-q[1])<b.r+rc)&&!refs.some(b=>Math.hypot(b.p[0]-q[0],b.p[1]-q[1])<b.r+rc);
+    const cands=[]; ss.forEach(t=>{ if(t.oc) return; const r=cdDSeg(c[0],c[1],t.a,t.b), u=[(t.b[0]-t.a[0])/t.L,(t.b[1]-t.a[1])/t.L], s0=r.t*t.L, pas=px(6);
+      for(let z=0;z*pas<=t.L;z++) [s0+z*pas,s0-z*pas].forEach(sv=>{ if(sv<Math.min(rc,t.L/2)-1e-9||sv>Math.max(t.L-rc,t.L/2)+1e-9) return; cands.push({q:[t.a[0]+u[0]*sv,t.a[1]+u[1]*sv],k:r.d+z*pas}); }); });
+    cands.sort((x,y)=>x.k-y.k); const lib=cands.find(x=>libre(x.q)); const tp=lib?lib.q:(cands[0]?cands[0].q:c);
+    refs.push({p:tp,r:rc});
     h+=`<circle cx="${tp[0].toFixed(3)}" cy="${tp[1].toFixed(3)}" r="${rc.toFixed(4)}" fill="#fff" stroke="#15a34a" stroke-width="${sw(1.6)}"/>`;
     h+=`<text x="${tp[0].toFixed(3)}" y="${tp[1].toFixed(3)}" font-size="${fs(fz)}" fill="#15803d" font-weight="800" text-anchor="middle" dominant-baseline="central" font-family="Segoe UI,Arial,sans-serif">T${T}</text>`; });
   // letras de las escuadras (se dibujan más abajo; acá solo se anota dónde van)
@@ -4665,7 +4675,7 @@ function cdSvg(G,D,o){ o=o||{}; const O=cdOrden(G,D), [x0,y0,x1,y1]=G.bb, m=o.ma
     h+=`<circle cx="${pc.p[0]}" cy="${pc.p[1]}" r="${foco?.09:.06}" fill="${col}"/>`;
     const dx=pc.q[0]-pc.p[0], dy=pc.q[1]-pc.p[1], L=Math.hypot(dx,dy)||1, ux=dx/L, uy=dy/L;
     // los nombres (PC y PC') del lado del tabique: más allá de cada punta, sobre la pared, así no ensucian el local
-    const mid=[(pc.p[0]+pc.q[0])/2,(pc.p[1]+pc.q[1])/2], nx=-uy, ny=ux, fN=o.prot?10:12, ofN=px(fN*1.3);
+    const mid=[(pc.p[0]+pc.q[0])/2,(pc.p[1]+pc.q[1])/2], nx=-uy, ny=ux;
     const n1=[pc.p[0]-ux*ofN,pc.p[1]-uy*ofN]; h+=txt(n1[0],n1[1],fN,'#334155',it.nom); refs.push({p:n1,r:px(fN)});
     if(it.pp){ const n2=[pc.q[0]+ux*ofN,pc.q[1]+uy*ofN]; h+=`<circle cx="${pc.q[0]}" cy="${pc.q[1]}" r="${foco?.07:.045}" fill="#fff" stroke="${col}" stroke-width="${sw(1.4)}"/>`; h+=txt(n2[0],n2[1],fN,'#334155',it.nom+"'"); refs.push({p:n2,r:px(fN)}); }   // PC': el plomo del tabique de enfrente
     const d=D.pc[pc.id]||{}, vs=(d.m||[]).map(cdMts).filter(v=>v!=null); if(vs.length) conMed.push({mid,ux,uy,nx,ny,L,dx,dy,col,tx0:vs.map(cdF3).join(' · ')}); });
@@ -5170,7 +5180,7 @@ function v2render(root,P,U){
               const esCD=/verificaci[oó]n geom[eé]trica/i.test(x.n)&&(el.tipo==="TABIQUE"||el.tipo==="CIELORRASO")&&P.onCDim;
               if(x.req||esCD){ const d=docDe(iref+"¦"+v2aid(el.id)); const ctx=encodeURIComponent(JSON.stringify({ref:rref,el:el.id,rubro:R.nombre,items:[iref],pre:iref,pid:fila.partes[0].parte_id,tipo:el.tipo}));
                 // verificación geométrica: en vez de adjuntar, se genera el protocolo del control dimensional (que se adjunta solo)
-                if(esCD) chip=(d?`<a class="reqdoc ok" href="${d.url}" download="${v2esc(d.name)}" data-tip="Ver el acta de medición">${V2_CLIP} ${v2esc(d.name)}</a>`:"")+`<button class="reqdoc cdim" data-cdim="${ctx}" data-tip="Abrir el control dimensional del local y generar el acta de medición">📐 Generar acta de medición</button>`;
+                if(esCD) chip=(d?`<a class="reqdoc ok" href="${d.url}" download="${v2esc(d.name)}" data-tip="Ver el acta de medición">${V2_CLIP} ${v2esc(d.name)}</a>`:"")+`<button class="reqdoc cdim" data-cdim="${ctx}" data-tip="Abrir el control dimensional del local y generar el acta de medición">📐 Acta de medición</button>`;
                 else chip=d?`<a class="reqdoc ok" href="${d.url}" download="${v2esc(d.name)}" data-tip="Ver el documento (para cambiarlo: el clip del rubro)">${V2_CLIP} ${v2esc(d.name)}</a>`:`<button class="reqdoc falta" data-panel="doc" data-ctx="${ctx}">${V2_CLIP} Requiere documento</button>`; }
               const docInfo=x.req?{doc:!!docDe(iref+"¦"+v2aid(el.id)),ref:rref,el:el.id,rubro:R.nombre,items:[iref],pre:iref,pid:fila.partes[0].parte_id,key:x.key}:null;
               return `<div class="sub"><span class="sub-n"><span class="sub-l"><span class="nm">${v2esc(x.n)}</span>${chip}${qc([x.meta()])}</span></span><span class="icos">${ico("com",iref,{el:el.id,pid:fila.partes[0].parte_id})}</span>${sel([x],1,null,docInfo)}${panelHtml(iref+"¦"+el.id)}</div>`; };
